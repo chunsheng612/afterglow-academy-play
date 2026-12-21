@@ -160,6 +160,11 @@ p{margin:.48em 0}
  #modal.talk{align-items:center;padding-top:55vw}
  #labels .tag{font-size:7px}
 }
+#modal.voyage{background:transparent;display:block}
+.chapter{position:absolute;top:9%;left:5%;background:#0d1938e6;color:#fff3d6;padding:.8em 1.4em;border-left:3px solid #ffc86d;max-width:74%;font-size:clamp(9px,1.5cqw,23px)}
+.chapter small{color:#ffda91;letter-spacing:.13em}.chapter p{margin:.15em 0}
+#modal.voyage button{position:absolute;right:3%;bottom:7%}
+@media(orientation:portrait){#modal.voyage:not(:empty){position:absolute;padding:0;font-size:9px}}
 </style>
 <div id="stage"><canvas id="world" width="640" height="360"></canvas><div id="labels"></div><div id="hud" hidden></div><div id="modal"></div><div id="toast"></div></div><div id="rotate">建議將裝置橫放遊玩</div>
 <script>'use strict';
@@ -789,12 +794,61 @@ window.drawMagicFront=function(n,dt=0,stepsArr=[]){
   }
  }
 };
+
+// Ferry crossing. The ship, mooring line and passengers use independent motion.
+function crossing(arrival,t){
+ const clamp=v=>Math.min(1,Math.max(0,v)),u=clamp(arrival?t/2.65:t/3.8)
+ if(arrival&&t>=3.15){
+  env(1)
+  const f=clamp((t-3.45)/2),x=85+69*f,y=134+72*f
+  for(let j=0;j<10;j++)edge(73+j*5,128+j*5,29,5,'#a16943')
+  person('sail',73,174,1)
+  person('me',x,y,1,f<1?f*24:0,false,1,null,'SE',true)
+  box(0,0,640,360,'rgba(7,15,37,'+clamp(1-(t-3.15)*2.5)+')')
+ }else{
+  c.drawImage(imgs.lake,0,0,640,360)
+  drawSteppedWater(0,imgs.lake,Math.floor(time*7))
+  const pier=arrival?525:0,x=arrival?65+377*(1-(1-u)**2):148+350*u*u,y=288+Math.sin(time*3)*1.4*(1-u)
+  for(let j=0;j<4;j++)edge(pier+12+j*31,284,8,58,'#503043')
+  edge(pier,279,116,12,'#633544');box(pier,280,116,2,gold)
+  const post=pier+(arrival?14:96)
+  edge(post,254,9,28,ink);box(post-2,254,13,3,gold)
+  if(arrival&&t>2.3){
+   let p=clamp((t-2.3)*3)
+   for(let j=0;j<=50*p;j++)box(x+58+(post-x-54)*j/50,265+5*Math.sin(j*Math.PI/50)-j*.11,2,2,gold)
+  }
+  at(x,y,()=>{
+   for(let j=0;j<12;j++)box(-75-((time*35+j*17)%65),j%5*3,12,1,'#98c8d9')
+   for(let j=0;j<16;j++)box(-75+j,-12+j,150-j*2,1,j===3?gold:j<8?'#7e4242':ink)
+   edge(-52,-44,85,30,'#59333a')
+   for(let j=0;j<5;j++){edge(-48+j*16,-40,11,18,'#ffae47');box(-46+j*16,-39,2,15,ivory)}
+   for(let j=0;j<10;j++)box(-52-j,-55+j,85+2*j,1,j===9?gold:'#273353')
+   edge(-12,-78,3,23,ink);for(let j=0;j<24;j++)box(-13-j,-76+Math.sin(time*4+j*.35)*2,1,11-j*.28,'#cb5540')
+   person('sail',49,-13,1,0,false,.62)
+   for(let j=0;j<20;j++)box(-64+(j*39)%111,7+j*2,9+Math.sin(time*3+j)*5,1,'#ffb04380')
+  })
+  box(0,0,640,360,'rgba(7,15,37,'+clamp((t-(arrival?2.8:3.35))*3)+')')
+ }
+ box(0,0,640,21,ink);box(0,339,640,21,ink)
+}
+
+function harbourCaster(id,x,y){
+ const i=['keeper','post','senior'].indexOf(id),side=i===2?-1:1
+ const phase=(time*.35+i/3)%1,pulse=Math.sin(phase*PI)**4
+ person(['pupil','girl','porter'][i],x,y,side,0,false,1,i===2?[0,4,1,'#734264']:null,'SW')
+ const a=x+side*19,b=y-22-round(pulse*6)
+ drawFxSprite('fx_spell_burst',a,b,.09+.23*pulse,phase*2,.35+.6*pulse)
+ for(let k=0;k<6;k++){
+  const angle=k*PI/3+phase*2,r=4+pulse*12
+  star(a+r*Math.cos(angle),b+r*Math.sin(angle),pulse>.55?1:0,k%2?'#ffe48f':'#84e4ff')
+ }
+}
 </script><script>'use strict';
 let mode='title',save,player,cat,near,steps=[],keys={},scene=[],routeTo=null,bookTimer,toastTimer,lastT=0,labels='',seq=0,abort=null,waitKey=null;
 const M=$('modal'),H=$('hud'),labelsBox=$('labels'),key='afterglow.ep1.v1',names=['白石港渡船','學院碼頭','城堡庭院','中央大廳'],clock=['17:55','18:20','18:40','19:00'];
 const scenes=[
  [['letter','入學信',166,252],['bag','旅行袋',89,220],['ino','雀斑男孩',366,244],['sail','船夫',534,266],['view','船邊',264,213],['bench','長椅',442,303]],
- [['sail','船夫',112,174],['rope','纜繩',66,251],['cart','行李推車',245,239],['ino','伊諾',309,226],['sign','告示牌',194,166],['desk','報到處',426,199],['elin','艾琳',426,180],['stairs','上石階',519,151],['bench','長椅',530,262]],
+ [['keeper','守燈人',50,190],['post','送信的學姊',274,171],['senior','值班學長',583,214],['sail','船夫',112,174],['rope','纜繩',66,251],['cart','行李推車',245,239],['ino','伊諾',309,226],['sign','告示牌',194,166],['desk','報到處',426,199],['elin','艾琳',426,180],['stairs','上石階',519,151],['bench','長椅',530,262]],
  [['back','回碼頭',83,297],['ino','伊諾',189,259],['lamp','水晶路燈',118,243],['leaf','落葉',434,277],['bench','石階旁的長椅',529,252],['gate','進入大廳',320,164]],
  [['back','回庭院',321,312],['fire','壁爐',55,168],['pool','乾涸噴泉',320,223],['ron','黑髮男孩',241,215],['chef','廚房',576,185],['lia','短髮女孩',408,256],['ino','伊諾',567,264],['banquet','新生長桌',487,268],['guests','高年級生',138,268],['sign','公告板',146,187],['stars','星辰儀',320,155]]
 ]
@@ -814,6 +868,11 @@ function path(p,target,n,reach=0){
 let trail=[],toCat=0
 function dir8(dx,dy,cur='SE'){if(!dx&&!dy)return cur;const d=['E','SE','S','SW','W','NW','N','NE'];return d[(Math.round(Math.atan2(dy,dx)/(PI/4))+8)%8]}
 function inoScene(){if(!save)return 0;if(save.n===0)return 0;if(save.seenHall||save.lia||save.items.wrap)return 3;if(save.seenYard)return 2;return 1}
+const portTalk={
+ keeper:['守燈人｜第一次來吧？你看，對岸那三點黃光，最左邊那盞就是我家。','守燈人｜我女兒每天吃完飯都會把燈擺到窗邊。這樣我收工划船回去，起霧也認得路。'],
+ post:['送信的學姊｜我這一袋都是家裡寄來的信。有幾封比你們還早到呢。','送信的學姊｜想寄信回家，就把信放進大廳門外的藍箱子。每天早上，第一班船會把信帶回白石港。'],
+ senior:['值班學長｜你在看塔頂那個大金環嗎？它跟大廳裡的星辰儀是一起轉的。','值班學長｜我剛入學的時候，天天趴在宿舍窗邊看。還以為只要盯久一點，就能看見它動。']
+}
 function present(o){
  if(!o)return false;
  if(o.id==='leaf'&&save.leaf)return false;
@@ -839,15 +898,40 @@ function update(dt){
 }
 function itemRange(o){return ['pool','banquet','guests'].includes(o.id)?78:46}
 const heights={gate:42,stairs:24,back:9,stars:60,view:14,letter:13,cart:44,pool:72,bench:28,leaf:12,bag:25,desk:66,banquet:44,guests:44,rope:12,lamp:61}
+let voyage
+function sailScene(arrival,after){
+ $('toast').style.opacity=0
+ const finish=()=>{if(mode!=='voyage')return;voyage=null;after()}
+ modal('voyage','<div class="chapter"><small></small><h2></h2><p></p></div><button>略過動畫 ›</button>',finish)
+ waitKey=finish
+ M.querySelector('button').onclick=finish
+ voyage={arrival,after:finish,start:performance.now(),phase:-1}
+ tone(330,.9,.05);tone(494,1,.035,.34)
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)voyage.reduced=true
+}
 function world(t){
  time=t/1000;let dt=Math.min(.05,time-lastT);lastT=time;c=ctx
  if(!save||mode==='title'){env(0);window.drawMagicFront?.(0,dt);requestAnimationFrame(world);return}
+ if(mode==='voyage'){
+  const {arrival,start,after,reduced}=voyage,elapsed=Math.max(0,(t-start)/1000)
+  const phase=arrival&&elapsed>(reduced?1.5:3.15)?1:0
+  if(phase!==voyage.phase){
+   voyage.phase=phase
+   M.querySelector('small').textContent=arrival?'第二章　·　九月一日　18:20':'第一章　·　九月一日　16:00'
+   M.querySelector('h2').textContent=arrival?'抵達學院碼頭':'從白石港出發'
+   M.querySelector('p').textContent=arrival?(phase?'船夫放下跳板。你抱穩 Bes，踏上碼頭。':'兩個多小時後，船慢了下來。船夫把纜繩拋上岸。'):'渡船離開三號碼頭，往湖對岸的星穹魔法學院駛去。'
+   if(phase)tone(262,.4)
+  }
+  crossing(arrival,reduced?(phase?5.6:2.6):elapsed)
+  if(elapsed>=(reduced?(arrival?3:2):arrival?5.9:3.75))after()
+  requestAnimationFrame(world);return
+ }
  if(mode==='play')update(dt)
  if(mode==='title'){requestAnimationFrame(world);return}
  env(save.n);window.drawMagicBack?.(save.n,dt,steps);let target=goal()[0],html='',stack=[]
  for(let o of scene){
   if(!present(o))continue
-  stack.push([o.y,()=>art(o.id,o.x,o.y)])
+  stack.push([o.y,()=>portTalk[o.id]?harbourCaster(o.id,o.x,o.y):art(o.id,o.x,o.y)])
   if(o.id==='elin')continue
   let h=heights[o.id]||44,x=o.x,y=o.y-h-2
   if(o.id===target||o===near||save.tags){
@@ -938,7 +1022,7 @@ function title(){
 function start(){
  save={n:0,name:'',g:0,h:1,s:0,items:{},tags:true,potential:0,practice:{},mp:10,shown:0,mem:[],food:{},pet:0}
  place(0,212,274)
- say(['你搭上了前往星穹魔法學院的渡船。這是你入學的第一天，船已經開了快兩個小時。你趴在欄杆邊，望著湖面。遠處的山上，好幾扇窗戶亮了起來。','我｜還有多久才會到啊……','Bes｜喵。','腳邊的短腿貓打了個哈欠，把下巴擱在你的鞋面上。牠倒是睡得很飽。','一陣風把外套口袋裡的入學信吹了出去。幸好，信掉在甲板上。'],()=>panel('在船上走走','<p>點地面移動，點人物或物件會自動走近。點右上角的目標也能帶路。</p><p>鍵盤可用 WASD 或方向鍵走動，Shift 跑步，E 互動，空白鍵繼續對話。B 找 Bes，J 開手冊。</p><small>進度會存到目前的瀏覽器。手冊裡可以隨時查閱委託。</small>',[['去撿信',resume,true]]))
+ sailScene(false,()=>say(['你搭上了前往星穹魔法學院的渡船。這是你入學的第一天，船已經開了快兩個小時。你趴在欄杆邊，望著湖面。遠處的山上，好幾扇窗戶亮了起來。','我｜還有多久才會到啊……','Bes｜喵。','腳邊的短腿貓打了個哈欠，把下巴擱在你的鞋面上。牠倒是睡得很飽。','一陣風把外套口袋裡的入學信吹了出去。幸好，信掉在甲板上。'],()=>panel('在船上走走','<p>點地面移動，點人物或物件會自動走近。點右上角的目標也能帶路。</p><p>鍵盤可用 WASD 或方向鍵走動，Shift 跑步，E 互動，空白鍵繼續對話。B 找 Bes，J 開手冊。</p><small>進度會存到目前的瀏覽器。手冊裡可以隨時查閱委託。</small>',[['去撿信',resume,true]])))
 }
 function options(){
  panel('旅途選單','<p>點地面走動，點角色或物件互動。右上角顯示下一步，點它可以直接走過去。</p><small>方向鍵或 WASD 移動 · Shift 跑步 · E 互動 · B 陪 Bes · J 手冊 · Esc 返回<br>'+(storeOK?'已開啟本機自動存檔。':'瀏覽器封鎖本機儲存，本次進度只能暫存。')+'</small>',[[save.tags?'只標出目標':'顯示全部標籤',()=>{save.tags=!save.tags;resume()}],[sound?'關閉音樂':'開啟音樂',()=>{soundOn();resume()}],['全螢幕',()=>{if(document.fullscreenElement)document.exitFullscreen();else $('stage').requestFullscreen?.();resume()}],['存檔回首頁',()=>{persist();title()}],['繼續',resume,true]])
@@ -966,6 +1050,17 @@ function register(){
 function interact(id){
  if(mode!=='play')return
  steps=[];routeTo=null;let s=save,n=s.n,it=s.items
+ if(n===1&&portTalk[id]){
+  window.castFx?.('burst',scene.find(o=>o.id===id).x,scene.find(o=>o.id===id).y)
+  return say(portTalk[id],()=>{
+   const met=s.harbour??={}
+   if(!met[id]){
+    met[id]=true
+    s.mem.push({keeper:'對岸最左邊那盞燈，是守燈人的女兒留給他的。',post:'早班船會把家書送回白石港。',senior:'塔頂的金環和大廳的星辰儀一起轉。'}[id])
+   }
+   resume()
+  })
+ }
  if(id==='letter'){
   panel('星穹魔法學院　·　入學通知','<div class="sheet">親愛的新生：<p>恭喜你錄取本學年度的入學資格！請於九月一日下午四時前，抵達白石港第三號碼頭搭乘渡船。</p>若要攜帶寵物入學，請務必事先登記。<p>教務處　敬上</p></div>',[['把信收好',()=>{s.letter=true;reward('letter','有牙印的入學信','收到的第一天，Bes 就在信角咬了兩個洞。')
  say(['你又看了一遍最後那行字，低頭看著 Bes。','我｜我好像……忘記幫你登記了。',s.met?'船夫在船頭喊大家準備靠岸。':'旁邊一個滿臉雀斑的男孩正好奇地看著你。'])},true]],resume);return
@@ -984,7 +1079,7 @@ function interact(id){
  }
  if(id==='sail'){
  if(!n){if(!s.letter||!s.met)return say(['船夫｜還有一小段。'+(!s.letter?'那封信是你的吧？別讓風吹走了！':'去陪那個帶大箱子的孩子聊聊吧。他一路都沒停過嘴。')])
- return say(['船夫｜要靠岸囉！先別急著跳，等我把繩子拴好。','船夫｜昨晚有個孩子把整箱衣服忘在船上，害我早上又跑一趟。拜託，走之前看看座位底下。','你拎起旅行袋。Bes 一屁股坐了上去。','我｜下來，我要拿東西了。','Bes 慢慢瞇起眼睛。你只好連貓帶袋子一起提了起來。'],()=>{place(1,154,206);reward('ticket','白石港渡船票','九月一日，下午四時。背面有枚藍色的船錨印章。',1);say(['船夫｜欸！等一下！你的船票。','我｜可是我已經下船了。','船夫｜我知道。每年都有幾個畢業生回來問我，第一次來的票還在不在。這回你自己留著。','伊諾望著石階，忽然一句話都不說了。'])})}
+ return say(['船夫｜要靠岸囉！先別急著跳，等我把繩子拴好。','船夫｜昨晚有個孩子把整箱衣服忘在船上，害我早上又跑一趟。拜託，走之前看看座位底下。','你拎起旅行袋。Bes 一屁股坐了上去。','我｜下來，我要拿東西了。','Bes 慢慢瞇起眼睛。你只好連貓帶袋子一起提了起來。'],()=>sailScene(true,()=>{s.mem.push('九月一日傍晚，我抱著 Bes 走下渡船，第一次踏上學院碼頭。');place(1,154,206);reward('ticket','白石港渡船票','九月一日，下午四時。背面有枚藍色的船錨印章。',1);say(['船夫｜欸！等一下！你的船票。','我｜可是我已經下船了。','船夫｜我知道。每年都有幾個畢業生回來問我，第一次來的票還在不在。這回你自己留著。','伊諾望著石階，忽然一句話都不說了。'])}))}
  return say(['船夫｜原來剛才跑到我腳邊的是你家的貓啊。','我｜有打擾到你嗎？','船夫｜沒有，挺好。我以前養的也是這種花色，不過腿比牠長一點。','Bes 把頭轉開了。'])
  }
  if(id==='rope')return say(['纜繩一圈圈晾在碼頭邊。你拉了一下，整艘渡船都跟著輕輕晃動。','船夫｜別解開啊，我還在上面呢！'])
