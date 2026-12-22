@@ -419,7 +419,7 @@ p{margin:.48em 0}
 #prints button:is(:hover,:focus-visible){transform:translateY(-.45em);outline:2px solid #ffc870;filter:brightness(1.06)}
 .printImage{position:relative}
 .printImage img{width:100%;aspect-ratio:1.56;object-fit:cover;display:block}
-#prints button:nth-child(3) img{filter:grayscale(1) brightness(.8)}
+#prints button.latest img{filter:grayscale(1) brightness(.8)}
 .printImage span{position:absolute;left:0;bottom:0;background:#101b30eb;color:#ffe09a;padding:.32em .7em;font-size:.86em}
 #prints b{display:block;font:700 1.16em serif;margin:.7em auto .32em}
 .caption{font-size:.83em;color:#715039}
@@ -2445,11 +2445,17 @@ function choose(title,text,actions){panel(title,'<p>'+text+'</p>',actions)}
 function loadJourney(s){
  awaken();save=s;place(s.n,...s.pos);continueNight()
 }
+let unrestricted=false,sequenceIndex=0
+function availableChapters(s){
+ if(unrestricted||s?.done)return 2
+ return s?.items?.ticket||s?.n>0?1:0
+}
 function chapterAlbum(fromMenu=false){
  if(fromMenu)persist()
  const s=read(),back=fromMenu?options:title
  modal('menu','<section class="album"><header>✦　星穹魔法學院　✦</header><h2>旅程相簿</h2><div id="prints"></div><p></p><footer></footer></section>',back)
- const book=M.querySelector('.album')
+ const book=M.querySelector('.album'),available=availableChapters(s)
+ book.dataset.origin=fromMenu?'menu':'title'
  function print(image,label,name,detail,open){
   const card=btn('',open)
   card.innerHTML='<div class="printImage"><img alt=""><span></span></div><b></b><div class="caption"></div>'
@@ -2472,13 +2478,17 @@ function chapterAlbum(fromMenu=false){
   card.querySelector('.caption').textContent=detail
   $('prints').append(card)
  }
- print('lake','第一章','從白石港出發','九月一日　16:00',()=>start(1,!!s))
- print('dock','第二章','即將抵達學院碼頭','九月一日　18:20',()=>start(2,!!s))
+ if(available>=1)print('lake','第一章','從白石港出發','九月一日　16:00',()=>start(1,!!s))
+ if(available>=2)print('dock','第二章','即將抵達學院碼頭','九月一日　18:20',()=>start(2,!!s))
  if(s){
   const location=names[s.n],task=s.nightStep?'熄燈以後':goal(s)[1]
   print(['ferry_deck','dock','yard','hall','dorm'][s.n],'最新進度',location,task,()=>loadJourney(s))
+  $('prints').lastElementChild.classList.add('latest')
  }
- book.querySelector('p').textContent=s?'點彩色照片重玩，重玩不會存檔。點黑白照片回到最新進度。':'選一張照片開始旅程。存檔後，最新進度會以黑白照片收在這裡。'
+ book.querySelector('p').textContent=s?
+  (available?'點彩色照片重玩，重玩不會存檔。':'')+'點黑白照片回到最新進度。':
+  (available?'選一張照片開始旅程。':'相簿還是空的。完成一章後，照片就會收在這裡。')
+ if(!s&&!available)book.querySelector('footer').append(btn('開始新旅程',start,true))
  book.querySelector('footer').append(btn(fromMenu?'回到選單':'回到首頁',back))
 }
 function title(){
@@ -2491,6 +2501,8 @@ function title(){
 }
 function landAtDock(s){sailScene(true,()=>{s.mem.push('九月一日傍晚，我抱著 Bes 走下渡船，第一次踏上學院碼頭。');place(1,154,206);reward('ticket','白石港渡船票','九月一日，下午四時。背面有枚藍色的船錨印章。',1);say(['船夫｜欸！等一下！你的船票。','我｜可是我已經下船了。','船夫｜我知道。每年都有幾個畢業生回來問我，第一次來的票還在不在。這回你自己留著。','伊諾望著石階，忽然一句話都不說了。'])})}
 function start(chapter=1,replay=false){
+ const limit=replay?availableChapters(read()):(unrestricted?2:1)
+ if(![1,2].includes(chapter)||chapter>limit)return
  awaken()
  save={n:0,name:'',g:0,h:1,s:0,items:{},tags:false,potential:0,practice:{},mp:10,shown:0,mem:[],food:{},pet:0,seenQuests:{}}
  if(replay)save.replay=true
@@ -3100,10 +3112,23 @@ function continueNight(){
  resume()
 }
 window.onkeydown=e=>{
- if(e.target.tagName==='INPUT')return
+ if(e.target.matches?.('input,textarea,[contenteditable]')||e.isComposing){sequenceIndex=0;return}
  let k=e.key.toLowerCase()
  if([' ','arrowdown','arrowup','arrowleft','arrowright'].includes(k))e.preventDefault()
  if(e.repeat)return
+ if(!unrestricted){
+  const sequence='asdfghjklmn'
+  const letter=e.code?.startsWith('Key')?e.code.slice(3).toLowerCase():k
+  if(e.ctrlKey||e.metaKey||e.altKey)sequenceIndex=0
+  else sequenceIndex=letter===sequence[sequenceIndex]?sequenceIndex+1:Number(letter===sequence[0])
+  if(sequenceIndex===sequence.length){
+   unrestricted=true
+   const album=M.querySelector('.album')
+   if(album)chapterAlbum(album.dataset.origin==='menu')
+   return
+  }
+  if(sequenceIndex>=7)return
+ }
  if(k==='escape'&&abort)return abort()
  if(k===' '||k==='enter'||k==='e'){if(waitKey){e.preventDefault();return waitKey()}if(mode==='play'&&near){e.preventDefault();return interact(near.id)}}
  if(mode!=='play')return
