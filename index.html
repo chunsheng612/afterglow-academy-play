@@ -1266,6 +1266,7 @@ window.drawMagicFront=function(n,dt=0,stepsArr=[],guiding=false){
   drawFxSprite('fx_rune_circle',319,68,.56,-time*.35,.32+Math.sin(time*2)*.07,1,true);
   drawFxSprite('fx_crystal_aura',319+Math.cos(time*1.3)*26,64+Math.sin(time*1.3)*9,.42,time*1.1,.82,1,true)
  }
+ if(guiding&&mode==='play')revealWorld(Math.min(smoothStep((time-revealStart)/.16),smoothStep((guideUntil-time)/.38)))
  // 2. Delicate wand-tip spell glint & compact cast-only guiding wisp (no oversized body burst!)
  for(let fx of fxList){
   let p=fx.t/fx.dur,ease=1-Math.pow(1-p,3);
@@ -1641,6 +1642,58 @@ function feastView(f,t){
  frameCamera(passageFrame,Math.min(x,640-320/z),Math.min(y,360-180/z),z)
  if(photo&&!still&&t>=2.84&&t<3.3)box(0,0,640,360,'rgba(255,239,200,'+(.79*(1-ease(2.84,.46)))+')')
 }
+
+// The wand reveals the interactable silhouettes while the quest wisp remains in colour.
+const revealMask=passageLayer(),revealEdge=passageLayer()
+revealMask.id='world' // detached canvas uses world sprite poses
+const paintedTargets={
+ chair:'M51 208L51 178Q45 171 54 167L55 151Q63 144 78 150L82 168L91 173L91 184L108 186L110 211L95 213L93 208Z',
+ bed:'M184 211L186 186L190 183V164H196V169Q208 158 220 169V164H226V183L233 206L226 210Z',
+ trunk:'M248 194L254 191H268L270 193V204L249 205Z',
+ shelf:'M245 189V148L261 147L269 149V189Z',
+ window:'M284 189V154Q285 132 320 120Q353 132 355 154V189Z',
+ deskNote:'M364 205V182L373 181L377 173L383 182H395Q388 169 403 166Q416 172 405 182L414 183L411 205Z',
+ exit:'M422 205V165Q421 152 436 145Q452 152 451 165V205Z',
+ hearth:'M536 213V207H547V166H602V207H610V215Z',
+ gate:'M267 152V78Q268 41 320 34Q371 41 373 78V152Z',
+ stairs:'M463 139L487 81H580L573 139Z',
+ fire:'M26 137V102H83V137Z',
+ view:'M241 221H285V254H241Z'
+}
+const blueShapes=Object.fromEntries(Object.entries(paintedTargets).map(([id,d])=>[id,new Path2D(d)]))
+function revealWorld(amount){
+ const mask=revealMask.getContext('2d'),edgeCtx=revealEdge.getContext('2d')
+ const main=c
+ c=mask;c.save();c.clearRect(0,0,640,360);c.imageSmoothingEnabled=false
+ for(const obj of scene){
+  if(!present(obj))continue
+  const id=obj.id,p=objPos(obj)
+  c.fillStyle='#fff'
+  if(blueShapes[id])c.fill(blueShapes[id])
+  else if(id==='back')oval(p.x,p.y,21,7,ivory)
+  else if(id==='stars'){oval(320,65,47,43,ivory);oval(320,108,29,8,ivory)}
+  else if(id==='rope')oval(p.x,p.y-6,18,9,ivory)
+  else if(portTalk[id])person(({keeper:'keeper',post:'girl',senior:'porter'})[id],p.x,p.y,p.face||(id==='senior'?-1:1),p.m||0,false,1,id==='senior'?[0,4,1,'#734264']:null,'SW')
+  else art(id,p.x,p.y,npcPos[id]?p.face:null,p.m||0)
+ }
+ if(!save.hold)kitty(cat.x,cat.y,cat.face,cat.m,false,1,cat.dir)
+ c.restore();c=main
+ // Suppress faint shadows, then separate the bright rim from the translucent centre.
+ mask.save();mask.globalCompositeOperation='destination-in'
+ mask.drawImage(revealMask,0,0);mask.drawImage(revealMask,0,0)
+ mask.globalCompositeOperation='source-in';mask.fillStyle='#088cff';mask.fillRect(0,0,640,360);mask.restore()
+ edgeCtx.save();edgeCtx.clearRect(0,0,640,360)
+ for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]])edgeCtx.drawImage(revealMask,x,y)
+ edgeCtx.globalCompositeOperation='destination-out';edgeCtx.drawImage(revealMask,0,0)
+ edgeCtx.globalCompositeOperation='source-in';edgeCtx.fillStyle='#90edff';edgeCtx.fillRect(0,0,640,360);edgeCtx.restore()
+ c.save();c.resetTransform();c.globalAlpha=amount;c.globalCompositeOperation='saturation'
+ box(0,0,640,360,'#000')
+ c.globalCompositeOperation='source-over';box(0,0,640,360,'#08080850')
+ c.translate(0,window.ferryBobY||0)
+ c.shadowColor='#008dff';c.shadowBlur=12;c.globalAlpha=.34*amount;c.drawImage(revealMask,0,0)
+ c.globalAlpha=amount;c.shadowBlur=6;c.drawImage(revealEdge,0,0);c.shadowBlur=3;c.drawImage(revealEdge,0,0)
+ c.restore()
+}
 </script><script>'use strict'
 const roomObjects=[['chair','閱讀角',77,218],['bed','床鋪',208,212],['trunk','行李箱',259,204],['shelf','舊書架',258,180],['window','窗邊',320,202],['deskNote','書桌',389,206],['exit','下樓去大廳',436,205],['hearth','壁爐',575,218]]
 const roomHitboxes=[['chair',48,122,147,221],['bed',183,235,162,214],['trunk',245,272,191,207],['shelf',241,273,138,190],['window',275,364,118,201],['deskNote',365,414,159,210],['exit',416,458,139,210],['hearth',535,602,157,218]]
@@ -1865,7 +1918,7 @@ function testPipes(){
 }
 </script><script>'use strict';
 let mode='title',save,player,cat,near,hoveredId=null,steps=[],keys={},scene=[],routeTo=null,bookTimer,toastTimer,lastT=0,labels='',seq=0,abort=null,waitKey=null;
-let guideUntil=0,castUntil=0,sitting=null,floorSit=null,besAct=null,bubbles=[],npcPos={},benchVisit=null,benchVisitIdx=0,pendingReward=null;
+let revealStart=-10,guideUntil=0,castUntil=0,sitting=null,floorSit=null,besAct=null,bubbles=[],npcPos={},benchVisit=null,benchVisitIdx=0,pendingReward=null;
 window.hoveredId=null;
 const benchVisitors=[['ino','sail'],['ino','sail','keeper'],['ino'],[]];
 const benchLines={
@@ -1945,7 +1998,7 @@ function present(o){
 function actor(x,y){return {x,y,face:1,back:false,dir:'SE',m:0}}
 function place(n,x,y){
  if(n===4&&!walk(n,x,y)){x=Math.max(35,Math.min(605,x));y=Math.max(226,Math.min(324,y))}
- save.n=n;if(n===2)save.seenYard=true;if(n===3)save.seenHall=true;sitting=null;floorSit=null;besAct=null;bubbles=[];npcPos={};benchVisit=null;castUntil=0;hoveredId=window.hoveredId=null;player=actor(x,y);cat=actor(x-24,y+4);if(n===4&&!walk(n,cat.x,cat.y))cat=actor(x+24,y);if(!walk(n,cat.x,cat.y))cat=actor(x,y);steps=[];trail=[];routeTo=null;near=null;scene=(save.morning&&n===3?morningHall:scenes[n]).map(([id,name,x,y])=>({id,name,x,y}));window.castFx?.('clearAll');window.castFx?.('portal',x,y);persist();hud()}
+ guideUntil=0;save.n=n;if(n===2)save.seenYard=true;if(n===3)save.seenHall=true;sitting=null;floorSit=null;besAct=null;bubbles=[];npcPos={};benchVisit=null;castUntil=0;hoveredId=window.hoveredId=null;player=actor(x,y);cat=actor(x-24,y+4);if(n===4&&!walk(n,cat.x,cat.y))cat=actor(x+24,y);if(!walk(n,cat.x,cat.y))cat=actor(x,y);steps=[];trail=[];routeTo=null;near=null;scene=(save.morning&&n===3?morningHall:scenes[n]).map(([id,name,x,y])=>({id,name,x,y}));window.castFx?.('clearAll');window.castFx?.('portal',x,y);persist();hud()}
 function move(a,dx,dy){if(dx)a.face=Math.sign(dx);a.back=dy<0&&Math.abs(dy)>Math.abs(dx)*.4;a.dir=dir8(dx,dy,a.dir);a.x+=dx;a.y+=dy;a.m=(a.m||.1)+Math.hypot(dx,dy)*.23;if(Math.random()<(a===player?.18:.12))window.castFx?.('step',a.x,a.y)}
 function follow(a,queue,speed){if(!queue.length){a.m=0;return}
  while(speed>0&&queue.length){let b=queue[0],l=dist(a,b);if(l<.01){queue.shift();continue}let r=Math.min(speed/l,1);move(a,(b.x-a.x)*r,(b.y-a.y)*r);speed-=l;if(r===1)queue.shift()}}
@@ -2162,11 +2215,13 @@ labelsBox.onclick=e=>{let o=scene.find(v=>v.id===e.target.dataset.ref&&present(v
 function hitTest(x,y){
  if(!save||mode!=='play')return null;
  if(!save.hold&&dist({x,y:y+7},cat)<16)return 'bes';
- if(save.morning&&save.n===3&&Math.abs(x-320)<54&&y>=14&&y<=137)return scene.find(o=>o.id==='stars')
+ if(save.n===3&&Math.abs(x-320)<54&&y>=14&&y<=137)return scene.find(o=>o.id==='stars')
  if(save.n===4){
   const target=roomHitboxes.find(([,l,r,top,bottom])=>x>=l&&x<=r&&y>=top&&y<=bottom)
   return target?scene.find(o=>o.id===target[0]):null
  }
+ const painted=scene.find(v=>present(v)&&blueShapes[v.id]&&ctx.isPointInPath(blueShapes[v.id],x,y))
+ if(painted)return painted
  let o=scene.filter(v=>{if(!present(v))return false;let p=objPos(v);return Math.abs(p.x-x)<({bed:56,window:71,deskNote:55,exit:37,banquet:75,guests:75,pool:56,gate:55,desk:38,cart:35,bench:34,rope:24}[v.id]||22)&&y<=p.y+10&&y>p.y-(heights[v.id]||44)-20}).sort((a,b)=>Math.abs(objPos(a).x-x)-Math.abs(objPos(b).x-x))[0];
  return o||null
 }
@@ -2279,6 +2334,7 @@ function castStarlight(){
  awaken();
  if(sitting)standUpFromBench();floorSit=null;besAct=null;
  steps=[];routeTo=null;player.m=0;
+ if(time>=guideUntil)revealStart=time
  guideUntil=time+2.6;
  castUntil=time+1.05;
  hud();
@@ -2373,7 +2429,7 @@ function title(){
 function start(){
  save={n:0,name:'',g:0,h:1,s:0,items:{},tags:false,potential:0,practice:{},mp:10,shown:0,mem:[],food:{},pet:0,seenQuests:{}}
  place(0,224,296)
- sailScene(false,()=>say(['你搭上了前往星穹魔法學院的渡船。這是你入學的第一天，船已經開了快兩個小時。你趴在欄杆邊，望著湖面。遠處的山上，好幾扇窗戶亮了起來。','我｜還有多久才會到啊……','Bes｜喵。','腳邊的短腿貓打了個哈欠，把下巴擱在你的鞋面上。牠倒是睡得很飽。','一陣風把外套口袋裡的入學信吹了出去。幸好，信掉在甲板上。'],()=>panel('在船上走走','<p>點地面移動，點人物或物件會自動走近。需要指引時，按右下角魔杖圖示（或 M）會短暫喚出星光方向。</p><p>鍵盤可用 WASD 或方向鍵走動，E 互動，空白鍵繼續對話。B 找 Bes，J 開背包。</p><small>進度會存到目前的瀏覽器。背包裡可以隨時查閱任務、物品與服裝。</small>',[['去撿信',resume,true]])))
+ sailScene(false,()=>say(['你搭上了前往星穹魔法學院的渡船。這是你入學的第一天，船已經開了快兩個小時。你趴在欄杆邊，望著湖面。遠處的山上，好幾扇窗戶亮了起來。','我｜還有多久才會到啊……','Bes｜喵。','腳邊的短腿貓打了個哈欠，把下巴擱在你的鞋面上。牠倒是睡得很飽。','一陣風把外套口袋裡的入學信吹了出去。幸好，信掉在甲板上。'],()=>panel('在船上走走','<p>點地面移動，點人物或物件會自動走近。點右下角的法杖或按 M，藍光會標出能互動的地方，金色光點會帶你找下一個目標。</p><p>鍵盤可用 WASD 或方向鍵走動，E 互動，空白鍵繼續對話。B 找 Bes，J 開背包。</p><small>進度會存到目前的瀏覽器。背包裡可以隨時查閱任務、物品與服裝。</small>',[['去撿信',resume,true]])))
 }
 function options(){
  modal('menu','<div class="panel menuPopup"><button class="closeX" aria-label="關閉" onclick="resume()">×</button><h2>旅途選單</h2><div class="hr"></div><div class="menuList" id="menuActs"></div><small>WASD / 方向鍵移動 · E 互動<br>M 施法 · B 找 Bes · J 背包 · Esc 返回<br>'+(storeOK?'已開啟本機自動存檔。':'本機儲存已停用，僅暫存進度。')+'</small></div>',resume)
