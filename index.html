@@ -318,7 +318,16 @@ p{margin:.48em 0}
  border-color:#ffe7a6;box-shadow:0 2px 10px #e3a74844
 }
 .bagTab .tabCnt{font-size:.78em;opacity:.85;margin-left:.25em}
-.bagItem{display:flex;align-items:center;gap:.55em;padding:.45em .6em}
+.bagItem{
+ display:flex;align-items:center;gap:.55em;padding:.45em .6em;width:100%;text-align:left;
+ font-weight:400;letter-spacing:0;border-width:1px;border-image:none;filter:none;text-shadow:none;
+ color:#fff4d8;cursor:pointer;transition:transform .12s ease,border-color .15s ease,box-shadow .15s ease,background .15s ease
+}
+.bagItem:hover,.bagItem:focus-visible{
+ border-color:#f0c975cc;background:linear-gradient(180deg,#253960ee,#1a2a4af0);
+ box-shadow:0 0 12px #ffd87a38,0 3px 10px #04081499;transform:translateY(-1px);filter:none
+}
+.bagItem:active{transform:translateY(0) scale(.985)}
 .bagItemIcon{
  flex:0 0 2.7em;width:2.7em;height:2.7em;border-radius:50%;
  background:radial-gradient(circle at 50% 40%,#354f7a99,#13203ae8);
@@ -1730,6 +1739,35 @@ function showItemPopup(after=resume){
   })
  )
 }
+function inspectItem(k,back=resume){
+ const entry=save.items[k];if(!entry)return back()
+ const [name,detail,loc]=entry
+ const imgSrc=(imgs['item_'+k]&&imgs['item_'+k].src)||('assets/item_'+k+'.png')
+ modal('menu',
+  '<div class="panel itemPopup">'+
+   '<button class="closeX" aria-label="關閉" onclick="abort?.()">×</button>'+
+   '<div class="itemEyebrow">✦ 口袋物品</div>'+
+   '<div class="itemFrame"><img src="'+imgSrc+'" alt="'+esc(name)+'"></div>'+
+   '<h2>'+esc(name)+'</h2>'+
+   '<p class="itemDesc">'+esc(detail)+'</p>'+
+   '<div class="itemLoc">拾獲地點 · '+esc(loc)+'</div>'+
+   '<div class="itemBtns" id="itemActs"></div>'+
+  '</div>',
+  back
+ )
+ const box=$('itemActs')
+ box.append(
+  btn('回到口袋',()=>back(),true),
+  ...(k==='photo'&&save.done?[btn('重看合照',()=>photo(false))]:[]),
+  btn('讓 Bes 看看',()=>{
+   resume()
+   addBubble(save.hold?'player':'bes','heart',1.9)
+   setTimeout(()=>addBubble('bes','paw',1.6,4,-4),280)
+   tone(587,.16,.024);tone(784,.22,.02,.12)
+   toast('Bes 湊過來嗅了嗅「'+name+'」，滿意地晃了晃尾巴。')
+  })
+ )
+}
 function castStarlight(){
  if(mode!=='play'||!player)return;
  awaken();
@@ -1881,7 +1919,7 @@ function journal(back=resume,tab='quests'){
   if(items.length){
    body+='<div class="grid">'+items.map(([k,[n,d,l]])=>{
     const src=(imgs['item_'+k]&&imgs['item_'+k].src)||('assets/item_'+k+'.png');
-    return '<div class="entry bagItem"><div class="bagItemIcon"><img src="'+src+'" alt="'+esc(n)+'"></div><div class="bagItemTxt"><b>'+esc(n)+'</b><small>'+esc(l)+' · '+esc(d)+'</small></div></div>';
+    return '<button type="button" class="entry bagItem" data-item="'+k+'" aria-label="查看 '+esc(n)+'"><div class="bagItemIcon"><img src="'+src+'" alt="'+esc(n)+'"></div><div class="bagItemTxt"><b>'+esc(n)+'</b><small>'+esc(l)+' · '+esc(d)+'</small></div></button>';
    }).join('')+'</div>';
   }else{
    body+='<p><small>口袋裡暫時還是空的。去甲板或學院裡探索看看吧。</small></p>';
@@ -1909,6 +1947,9 @@ function journal(back=resume,tab='quests'){
  }
  panel('我的背包　·　九月一日',body,[...(save.done?[['重看合照',()=>photo(false)]]:[]),['回到旅程',back,true]],back);
  M.querySelectorAll('.bagTab').forEach(b=>b.onclick=()=>{tone(540,.08,.014);journal(back,b.dataset.tab)});
+ if(tab==='items'){
+  M.querySelectorAll('.bagItem').forEach(b=>b.onclick=()=>{tone(580,.1,.016);inspectItem(b.dataset.item,()=>journal(back,'items'))});
+ }
  if(tab==='outfit'){
   const drawP=()=>{c=$('bagPortrait').getContext('2d');c.clearRect(0,0,76,76);person('me',38,67,1,0,false,1.45,[save.g,save.h,save.s,'#286382']);c=ctx};
   drawP();
