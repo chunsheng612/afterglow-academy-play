@@ -818,7 +818,7 @@ function person(id,x,y,face=1,walking=0,back=false,scale=1,custom,dir,holding=fa
     else{box(-4,-43+breath,2,2,sk);box(2,-43+breath,2,2,sk);box(-4,-42+breath,2,1,ink);box(2,-42+breath,2,1,ink)}
    }
    if(pose==='cast'){
-    softPool(15,-34+breath,18,18,'#9beeff',.26);
+    softPool(15,-34+breath,10,10,'#9beeff',.22);
     star(15,-35+breath,Math.sin(time*14)>0?2:1,'#fff7c6')
    }
    if(id==='me'&&save?.badge&&!pose&&!(d==='N'||d==='NE'||d==='NW'))star(4,-31+breath,1,gold);
@@ -1133,12 +1133,12 @@ function drawFxSprite(key,x,y,scale=1,rot=0,alpha=1,squashY=1,additive=true){
 }
 function drawPortalPad(x,y,scale=1,hue='cyan',isHovered=false){
  const p=Math.sin(time*2.6+x*.05);
- const rx=round(24*scale),ry=round(10*scale);
+ const rx=round(20*scale),ry=round(8*scale);
  const col=hue==='gold'?'#ffd978':'#72dcff';
  const glowCol=hue==='gold'?'#ffca58':'#5ccaff';
- softPool(x,y,rx*1.55,ry*1.9,glowCol,isHovered?.42:(.22+p*.05));
- drawFxSprite('fx_portal_glow',x,y,.42*scale+(isHovered?.08:0)+p*.02,time*.42,isHovered?.92:.70,.42,true);
- drawFxSprite('fx_rune_circle',x,y,.46*scale+(isHovered?.06:0),-time*.28,isHovered?.88:.60,.42,true);
+ softPool(x,y,rx*1.35,ry*1.6,glowCol,isHovered?.32:(.15+p*.04));
+ drawFxSprite('fx_portal_glow',x,y,.30*scale+(isHovered?.06:0)+p*.015,time*.42,isHovered?.78:.48,.42,true);
+ drawFxSprite('fx_rune_circle',x,y,.34*scale+(isHovered?.05:0),-time*.28,isHovered?.76:.44,.42,true);
  c.save();
  c.strokeStyle=isHovered?'#a8ecff':col;
  c.lineWidth=isHovered?2:1.2;
@@ -1159,7 +1159,7 @@ function drawPortalPad(x,y,scale=1,hue='cyan',isHovered=false){
 }
 window.drawMagicBack=function(n,dt=0,stepsArr=[],guiding=false){
  if(n===3){
-  drawFxSprite('fx_rune_circle',320,214,1.28,time*.18,.38+Math.sin(time*1.5)*.06,.44,true)
+  drawFxSprite('fx_rune_circle',320,214,.92,time*.18,.22+Math.sin(time*1.5)*.04,.44,true)
  }
  // Clear Scene Transition Portals (傳送點) at every exit
  if(n===1)drawPortalPad(519,154,1.05,'gold',window.hoveredId==='stairs');
@@ -1170,9 +1170,9 @@ window.drawMagicBack=function(n,dt=0,stepsArr=[],guiding=false){
  if(n===3)drawPortalPad(321,312,1.02,'cyan',window.hoveredId==='back');
  for(let fx of fxList){
   let p=fx.t/fx.dur,ease=1-Math.pow(1-p,3);
-  if(fx.type==='click')drawFxSprite('fx_rune_circle',fx.x,fx.y,.16+ease*.28,p*2,(1-p)*.65,.46,true);
-  if(fx.type==='portal')drawFxSprite('fx_portal_glow',fx.x,fx.y,.35+ease*.6,p*2.5,(1-p)*.85,.46,true);
-  if(fx.type==='burst')drawFxSprite('fx_rune_circle',fx.x,fx.y,.25+ease*.85,p*1.8,(1-p)*.92,.44,true);
+  if(fx.type==='click')drawFxSprite('fx_rune_circle',fx.x,fx.y,.10+ease*.16,p*1.6,(1-p)*.45,.44,true);
+  if(fx.type==='portal')drawFxSprite('fx_portal_glow',fx.x,fx.y,.16+ease*.24,p*1.8,(1-p)*.52,.44,true);
+  if(fx.type==='burst')drawFxSprite('fx_rune_circle',fx.x,fx.y,.14+ease*.22,p*1.4,(1-p)*.58,.42,true);
   if(fx.type==='guide'){
    // Short-lived dotted floor guide line (shown ONLY when cast target is out of frame!)
    let alpha=p<.18?(p/.18):(p>.62?(1-(p-.62)/.38):1);
@@ -1234,25 +1234,26 @@ window.drawMagicFront=function(n,dt=0,stepsArr=[],guiding=false){
   drawFxSprite('fx_rune_circle',319,68,.56,-time*.35,.32+Math.sin(time*2)*.07,1,true);
   drawFxSprite('fx_crystal_aura',319+Math.cos(time*1.3)*26,64+Math.sin(time*1.3)*9,.42,time*1.1,.82,1,true)
  }
- // 2. Active radiant spell bursts & transient cast-only guiding wisp
+ // 2. Delicate wand-tip spell glint & compact cast-only guiding wisp (no oversized body burst!)
  for(let fx of fxList){
   let p=fx.t/fx.dur,ease=1-Math.pow(1-p,3);
   if(fx.type==='burst'){
-   let alpha=p<.25?(p/.25):(1-(p-.25)/.75);
-   drawFxSprite('fx_spell_burst',fx.x,fx.y-28,.30+ease*.68,p*1.6,alpha*.62,1,true);
-   softPool(fx.x,fx.y-28,38+ease*28,38+ease*28,'#9adfff',alpha*.20)
+   let alpha=p<.22?(p/.22):(1-(p-.22)/.78);
+   let wx=fx.x+(player?((player.face||1)*14):12),wy=fx.y-31;
+   drawFxSprite('fx_spell_burst',wx,wy,.08+ease*.14,p*1.2,alpha*.42,1,true);
+   softPool(wx,wy,10+ease*6,10+ease*6,'#9adfff',alpha*.14)
   }
   if(fx.type==='wisp'){
-   // Gentle starlight wisp drifting to the main-quest target NPC/object (NO floor guide line!)
+   // Gentle compact starlight wisp drifting to the main-quest target NPC/object
    let fly=Math.min(1,p/.52),ef=1-Math.pow(1-fly,2);
-   let wx=fx.x+(fx.tx-fx.x)*ef+(fly>=1?Math.cos(time*4.2)*8:0);
-   let wy=fx.y-28+(fx.ty-28-(fx.y-28))*ef-Math.sin(fly*PI)*24+(fly>=1?Math.sin(time*4.2)*4:0);
+   let wx=fx.x+(fx.tx-fx.x)*ef+(fly>=1?Math.cos(time*4.2)*6:0);
+   let wy=fx.y-28+(fx.ty-28-(fx.y-28))*ef-Math.sin(fly*PI)*20+(fly>=1?Math.sin(time*4.2)*3:0);
    let alpha=p<.12?(p/.12):(p>.72?(1-(p-.72)/.28):1);
-   if(fly<1&&Math.random()<.45){
-    sparks.push({x:wx,y:wy,vx:(Math.random()-.5)*6,vy:-4-Math.random()*6,life:.4,max:.4,col:'#ffe48f',sz:1})
+   if(fly<1&&Math.random()<.25){
+    sparks.push({x:wx,y:wy,vx:(Math.random()-.5)*4,vy:-3-Math.random()*4,life:.32,max:.32,col:'#ffe48f',sz:1})
    }
-   softPool(wx,wy,20,20,'#ffe48f',alpha*.26);
-   drawFxSprite('fx_wisp',wx,wy,.62,0,alpha*.92,1,true)
+   softPool(wx,wy,11,11,'#ffe48f',alpha*.18);
+   drawFxSprite('fx_wisp',wx,wy,.36,0,alpha*.72,1,true)
   }
  }
 };
@@ -1390,7 +1391,7 @@ function harbourCaster(id,x,y,faceOverride=null,walking=0){
    }
   },Math.sin(angle)>0?-1:1)
  }
- drawFxSprite('fx_spell_burst',a,b,.05+.12*pulse,phase*2,.28+.48*pulse)
+ drawFxSprite('fx_spell_burst',a,b,.03+.07*pulse,phase*2,.20+.26*pulse)
  for(let k=0;k<5;k++){
   const angle=k*PI*.4+phase*2,r=3+pulse*8
   star(a+r*Math.cos(angle),b+r*Math.sin(angle),pulse>.6?1:0,k%2?'#ffe48f':'#84e4ff')
