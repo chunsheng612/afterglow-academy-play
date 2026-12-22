@@ -415,6 +415,11 @@ p{margin:.48em 0}
 #prints button{width:30.5%;background:linear-gradient(135deg,#fff6db,#eddcb6);border:0;border-radius:2px;padding:.56em .56em .92em;color:#432915;text-shadow:none;box-shadow:0 .38em .65em #040b18aa;position:relative;transform:rotate(-2deg)}
 #prints button:nth-child(2){transform:rotate(1.6deg)}
 #prints button:nth-child(3){transform:rotate(-1deg)}
+@media(orientation:landscape){
+ #prints:has(button:nth-child(4)){gap:1.7%}
+ #prints:has(button:nth-child(4)) button{width:23.5%;font-size:.92em}
+ #prints button:nth-child(4){transform:rotate(1.5deg)}
+}
 #prints button:before{content:'';position:absolute;z-index:1;top:-.48em;left:33%;width:34%;height:1.1em;background:#e2c48bbf;transform:rotate(-4deg)}
 #prints button:is(:hover,:focus-visible){transform:translateY(-.45em);outline:2px solid #ffc870;filter:brightness(1.06)}
 .printImage{position:relative}
@@ -1740,12 +1745,42 @@ function nightVisit(){
  save.pausedDawn={state:save.morning,n:save.n,x:player.x,y:player.y,hold:save.hold}
  delete save.morning;save.hold=!!save.lastHold;place(3,320,285);resume()
 }
+// read() supplies an independent copy. Never rewind the live journey.
+function beginThirdChapter(original){
+ if(original?.done){
+  save=original.dawnEntry||original
+  if(!original.dawnEntry){
+   // Older journeys predate the dawn snapshot.
+   delete save.morning;delete save.pausedDawn
+   const lastNight=save.mem.findIndex(line=>line.startsWith('熄燈時，我敲杯子'))
+   save.mem=save.mem.slice(0,lastNight+1)
+   for(const [id,value,skill] of [['trace',1,'疊合'],['route',2,'比較水流']]){
+    if(save.items[id])save.potential=Math.max(0,save.potential-value)
+    delete save.items[id];delete save.practice[skill];delete save.encounters?.[id]
+   }
+   save.shown=Math.floor(save.potential/3);save.mp=10+save.shown
+  }
+  save.replay=true
+ }else{
+  // Direct entry without a completed first evening.
+  Object.assign(save,{name:original?.name||'新生',g:original?.g??0,h:original?.h??1,s:original?.s??0,
+   badge:true,seenYard:true,seenHall:true,lia:true,speech:true,done:true,nightSeen:true,
+   potential:5,shown:1,mp:11})
+  save.items.ticket=['白石港渡船票','背面有枚藍色的船錨印章。',names[1]]
+  save.items.pin=['一星入學徽章','艾琳別在我外套上的第一顆星。',names[1]]
+  save.items.seat=['手寫座位卡','莉亞在我的名字旁邊畫了隻貓。',names[3]]
+  save.items.photo=['一張有點模糊的合照','背面畫著窗框和星星。明天早餐前，長桌見。',names[3]]
+  save.mem.push('昨晚大廳突然熄燈。燈亮後，乾掉的噴泉裡有了水。莉亞約我們早餐前一起看合照。')
+ }
+ wakeUp()
+}
 function wakeUp(){
  feast=null;save.lastHold=save.hold
  if(save.pausedDawn){
   const a=save.pausedDawn;save.morning=a.state;delete save.pausedDawn
   save.hold=a.hold;place(a.n,a.x,a.y);return resume()
  }
+ if(!save.replay&&!save.dawnEntry)save.dawnEntry=JSON.parse(JSON.stringify(save))
  save.morning={};save.hold=false
  place(4,244,241);cat=actor(212,243)
  tone(587,.95,.026);tone(880,1,.018,.42)
@@ -1754,7 +1789,7 @@ function wakeUp(){
   voyage=null
   say(['九月二日，早上六點十分。你在東塔宿舍醒來，半邊臉曬得暖烘烘的，腳趾頭卻冷得要命。','你坐起來一看。整條被子都滑到了床尾，Bes 裹在裡頭，只露出一隻耳朵。','我｜昨晚明明說好，一人一半。','Bes｜喵。','你翻開床頭的手冊，昨晚的合照滑到膝蓋上。背面是莉亞畫的三扇窗。','我｜糟了，約好早餐前在大廳碰面。Bes，快起來。','牠把另一隻耳朵也收了進去。你只好掀開被角，等牠慢吞吞地爬下床。'],()=>{resume();toast('點左上方的目標就能帶路。也可以先在宿舍走走。')})
  }
- modal('voyage','<div class="chapter" style="left:auto;right:5%"><small>九月二日　·　06:10</small><h2>東塔的早晨</h2></div><button>略過動畫 ›</button>',finish)
+ modal('voyage','<div class="chapter" style="left:auto;right:5%"><small>第三章　·　九月二日　06:10</small><h2>東塔的早晨</h2></div><button>略過動畫 ›</button>',finish)
  waitKey=finish;M.querySelector('button').onclick=finish
  voyage={dawn:true,after:finish,start:performance.now(),reduced:matchMedia('(prefers-reduced-motion: reduce)').matches}
 }
@@ -1824,7 +1859,7 @@ function dawnInteract(id){
  if(id==='banquet'){
   if(!d.solved)return say(['伊諾在每張椅子上都掛了件外套。「這樣就沒人會坐走了。」','我｜'+dawnGoal()[1]+'。'])
   if(d.breakfast)return waterPlan()
-  return say(['你們回到長桌。柚婆把一籃熱麵包擱在三人中間。','伊諾｜所以，昨晚那一下，是水把燈弄熄的？','莉亞｜不知道。我們只知道水從西塔過來，還不知道昨晚是誰開了那條水路。','我｜也不知道星辰儀有沒有停過。','伊諾把剛畫好的箭頭擦掉，橡皮屑掉進了奶油裡。','伊諾｜……這一小碟歸我。','莉亞把水路圖摺好，夾進你的手冊。「吃完去找管西塔的人吧。我想問問他，昨晚聽見那聲巨響的時候，他在哪裡。」'],()=>{remember('breakfast','早餐時我們約好，下一站要找西塔的管理員。');resume();toast('九月二日　·　早餐前的調查完成，可繼續探索。')})
+  return say(['你們回到長桌。柚婆把一籃熱麵包擱在三人中間。','伊諾｜所以，昨晚那一下，是水把燈弄熄的？','莉亞｜不知道。我們只知道水從西塔過來，還不知道昨晚是誰開了那條水路。','我｜也不知道星辰儀有沒有停過。','伊諾把剛畫好的箭頭擦掉，橡皮屑掉進了奶油裡。','伊諾｜……這一小碟歸我。','莉亞把水路圖摺好，夾進你的手冊。「吃完去找管西塔的人吧。我想問問他，昨晚聽見那聲巨響的時候，他在哪裡。」'],()=>{remember('breakfast','早餐時我們約好，下一站要找西塔的管理員。');resume();toast('第三章完成　·　早餐前的調查結束了，可以繼續探索。')})
  }
 }
 function alignStars(){
@@ -2447,7 +2482,8 @@ function loadJourney(s){
 }
 let unrestricted=false,sequenceIndex=0
 function availableChapters(s){
- if(unrestricted||s?.done)return 2
+ if(unrestricted||s?.morning?.breakfast||s?.pausedDawn?.state?.breakfast)return 3
+ if(s?.done)return 2
  return s?.items?.ticket||s?.n>0?1:0
 }
 function chapterAlbum(fromMenu=false){
@@ -2467,6 +2503,10 @@ function chapterAlbum(fromMenu=false){
    card.querySelector('span').before(prop)
   }
   if(label==='第一章')addProp('prop_ferry',32,5,38)
+  if(label==='第三章'){
+   addProp('sp_bes_idle',32,19,19)
+   addProp('item_photo',68,5,26)
+  }
   if(label==='第二章'){
    addProp('prop_cart',62,29,24)
    addProp('npc_ino',46,27,20)
@@ -2480,6 +2520,7 @@ function chapterAlbum(fromMenu=false){
  }
  if(available>=1)print('lake','第一章','從白石港出發','九月一日　16:00',()=>start(1,!!s))
  if(available>=2)print('dock','第二章','即將抵達學院碼頭','九月一日　18:20',()=>start(2,!!s))
+ if(available>=3)print('dorm','第三章','東塔的早晨','九月二日　06:10',()=>start(3,!!s))
  if(s){
   const location=names[s.n],task=s.nightStep?'熄燈以後':goal(s)[1]
   print(['ferry_deck','dock','yard','hall','dorm'][s.n],'最新進度',location,task,()=>loadJourney(s))
@@ -2501,16 +2542,18 @@ function title(){
 }
 function landAtDock(s){sailScene(true,()=>{s.mem.push('九月一日傍晚，我抱著 Bes 走下渡船，第一次踏上學院碼頭。');place(1,154,206);reward('ticket','白石港渡船票','九月一日，下午四時。背面有枚藍色的船錨印章。',1);say(['船夫｜欸！等一下！你的船票。','我｜可是我已經下船了。','船夫｜我知道。每年都有幾個畢業生回來問我，第一次來的票還在不在。這回你自己留著。','伊諾望著石階，忽然一句話都不說了。'])})}
 function start(chapter=1,replay=false){
- const limit=replay?availableChapters(read()):(unrestricted?2:1)
- if(![1,2].includes(chapter)||chapter>limit)return
+ const original=replay?read():null
+ const limit=availableChapters(original)
+ if(![1,2,3].includes(chapter)||chapter>Math.max(replay?0:1,limit))return
  awaken()
  save={n:0,name:'',g:0,h:1,s:0,items:{},tags:false,potential:0,practice:{},mp:10,shown:0,mem:[],food:{},pet:0,seenQuests:{}}
  if(replay)save.replay=true
- if(chapter===2){
+ if(chapter>=2){
   save.letter=save.met=true
   save.items.letter=['有牙印的入學信','收到的第一天，Bes 就在信角咬了兩個洞。',names[0]]
   save.mem.push('在船上認識了伊諾。他說他哥哥也在這裡念過書。')
  }
+ if(chapter===3)return beginThirdChapter(original)
  place(0,224,296)
  if(chapter===2)return landAtDock(save)
  sailScene(false,()=>say(['你搭上了前往星穹魔法學院的渡船。這是你入學的第一天，船已經開了快兩個小時。你趴在欄杆邊，望著湖面。遠處的山上，好幾扇窗戶亮了起來。','我｜還有多久才會到啊……','Bes｜喵。','腳邊的短腿貓打了個哈欠，把下巴擱在你的鞋面上。牠倒是睡得很飽。','一陣風把外套口袋裡的入學信吹了出去。幸好，信掉在甲板上。'],()=>panel('在船上走走','<p>點地面移動，點人物或物件會自動走近。點右下角的法杖或按 M，藍光會標出能互動的地方，金色光點會帶你找下一個目標。</p><p>鍵盤可用 WASD 或方向鍵走動，E 互動，空白鍵繼續對話。B 找 Bes，J 開背包。</p><small>'+(replay?'重玩期間不會覆蓋原進度。':'進度會存到目前的瀏覽器。')+'背包裡可以隨時查閱任務、物品與服裝。</small>',[['去撿信',resume,true]])))
