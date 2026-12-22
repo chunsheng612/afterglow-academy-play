@@ -1994,7 +1994,7 @@ function revealWorld(amount){
   const id=obj.id,p=objPos(obj)
   c.fillStyle='#fff'
   if(blueShapes[id])c.fill(blueShapes[id])
-  else if(id==='back')oval(p.x,p.y,21,7,ivory)
+  else if(id==='back'||id==='westGate'||id==='westDoor'||id==='hallArch')oval(p.x,p.y,22,8,ivory)
   else if(id==='stars'){oval(320,65,47,43,ivory);oval(320,108,29,8,ivory)}
   else if(id==='rope')oval(p.x,p.y-6,18,9,ivory)
   else if(portTalk[id])person(({keeper:'keeper',post:'girl',senior:'porter'})[id],p.x,p.y,p.face||(id==='senior'?-1:1),p.m||0,false,1,id==='senior'?[0,4,1,'#734264']:null,'SW')
@@ -2418,6 +2418,7 @@ function startWest(original){
  if(original?.westEntry||original?.morning?.breakfast||original?.pausedDawn?.state?.breakfast){
   save=original.westEntry||original
   if(save.pausedDawn){save.morning=save.pausedDawn.state;delete save.pausedDawn}
+  delete save.corridor
   save.replay=true
  }else{
   beginThirdChapter(original,true)
@@ -2448,6 +2449,56 @@ function visitWest(){
 function westBackground(){
  window.ferryBobY=0;c.imageSmoothingEnabled=false
  if(imgs.west.naturalWidth)c.drawImage(imgs.west,0,0,640,360)
+ // Live rotating 3/4-perspective wooden waterwheel + dynamo pulley aligned to west.png!
+ const ang=-time*0.95
+ c.save()
+ c.beginPath();c.rect(392,62,150,115);c.clip()
+ // 1. Animated falling bucket slats along left water-cascade arc
+ for(let i=0;i<10;i++){
+  const a=ang+i*(PI*2/10)
+  const ca=Math.cos(a),sa=Math.sin(a)
+  if(ca<-0.15){
+   const px=424+ca*26,py=125+sa*50
+   if(py>68&&py<176){
+    box(px-7,py-2,17,4,'#4d3124');box(px-6,py-2,15,2,'#966039')
+    if(sa>-0.75&&sa<0.85){box(px-5,py-1,13,2,'#9beeffcc');box(px-2,py,8,1,'#ffffffcc')}
+   }
+  }
+ }
+ // 2. Rotating wooden wheel interior spokes at (464, 126) in 3/4 perspective
+ c.save();c.translate(464,126)
+ c.fillStyle='#2a1d26';c.beginPath();c.ellipse(0,0,34,47,0,0,PI*2);c.fill()
+ for(let i=0;i<8;i++){
+  const a=ang+i*(PI/4)
+  const ex=Math.cos(a)*35,ey=Math.sin(a)*48
+  c.strokeStyle='#422519';c.lineWidth=6;c.beginPath();c.moveTo(0,0);c.lineTo(ex,ey);c.stroke()
+  c.strokeStyle='#9c5f32';c.lineWidth=3.6;c.beginPath();c.moveTo(0,0);c.lineTo(ex,ey);c.stroke()
+  c.strokeStyle='#cf8a49';c.lineWidth=1.2;c.beginPath();c.moveTo(0,0);c.lineTo(ex*.92,ey*.92);c.stroke()
+ }
+ // Outer beveled oak rim ring + rotating brass rivets
+ c.strokeStyle='#382018';c.lineWidth=8;c.beginPath();c.ellipse(0,0,38,51,0,0,PI*2);c.stroke()
+ c.strokeStyle='#a86634';c.lineWidth=5;c.beginPath();c.ellipse(0,0,38,51,0,0,PI*2);c.stroke()
+ c.strokeStyle='#e0a458';c.lineWidth=1.4;c.beginPath();c.ellipse(-1,-1,36,49,0,0,PI*2);c.stroke()
+ for(let i=0;i<12;i++){
+  const a=ang+i*(PI/6)
+  oval(Math.cos(a)*38,Math.sin(a)*51,1.6,1.6,'#ffd982')
+ }
+ c.restore()
+ // 3. Restore wooden support pillar & brass hub cap in front of spokes
+ edge(459,133,12,43,'#7a4826');box(461,134,3,41,'#b5743f');box(468,134,2,41,'#4d2a17')
+ oval(466,126,12,13,'#38211a');oval(466,126,10,11,'#c78834');oval(468,126,7,8,'#f0bd5e');oval(469,126,3,3,'#fff4bf')
+ // 4. Moving leather drive belt + spinning brass dynamo pulley at (526, 152)
+ c.strokeStyle='#3d2420';c.lineWidth=3.5
+ c.beginPath();c.moveTo(471,120);c.lineTo(529,144);c.moveTo(466,133);c.lineTo(522,159);c.stroke()
+ c.strokeStyle='#8c5942';c.lineWidth=1.5;c.setLineDash([4,4]);c.lineDashOffset=time*34
+ c.beginPath();c.moveTo(471,120);c.lineTo(529,144);c.moveTo(466,133);c.lineTo(522,159);c.stroke()
+ c.setLineDash([])
+ c.save();c.translate(526,152);c.rotate(-time*2.6)
+ oval(0,0,9,9,'#422818');oval(0,0,7.5,7.5,'#d49538');oval(0,0,5,5,'#5e381f')
+ for(let i=0;i<4;i++){c.rotate(PI/2);box(-1,-7,2,14,'#ffd87a')}
+ oval(0,0,2.5,2.5,'#fff4c2')
+ c.restore()
+ c.restore()
  // HD-2D morning lake sunlight shafts & rasterized dithering
  bayerShaft(305,72,96,296,356,264,'#ffdc96',.12,3)
  lightShaft(305,72,84,296,352,232,'#ffe3a8',.085)
@@ -2459,12 +2510,16 @@ function westBackground(){
  bayerGlow(156,158,34,'#ffba48',.18+wp,2)
  softPool(160,170,62,40,'#ffbe52',.18+wp)
  softPool(285,103,72,76,'#ffc55d',.12+.04*Math.sin(time))
- // Water chute cascade spray & drifting sunlit motes
- for(let i=0;i<38;i++){
-  const f=(time*1.65+i*.213)%1
-  box(419+i%8+16*(1-f)**3,84+f*93,1,3,i%3?'#dbfcff9e':'#8de6ff94')
+ // Water chute cascade spray & churning splash foam at wheel base
+ for(let i=0;i<42;i++){
+  const f=(time*1.75+i*.193)%1
+  box(406+i%18+14*(1-f)**3,78+f*97,1,3,i%3?'#e8fdffcc':'#8de6ffa6')
   const mx=round(185+(i*37+time*6)%240),my=round(62+(i*19+time*5)%195)
   if(Math.sin(time*1.7+i*1.1)>0.15)box(mx,my,1,1,'#ffefc4c8')
+ }
+ for(let i=0;i<10;i++){
+  const sx=402+((i*17+time*26)%46),sy=172+round(Math.sin(time*9+i)*2)
+  box(sx,sy,4,2,i%2?'#e8fdffcc':'#8eeaffaa')
  }
  vignette()
 }
@@ -2667,15 +2722,32 @@ function splitWest(){
      softPool(x,76,12+n*3,10,j?'#7ff7da':'#7ae2ff',.20)
     }
    }
-   // Rotating ornate wooden & brass paddle waterwheel
+   // Rotating ornate wooden & brass paddle waterwheel + animated drive belt to lantern dynamo!
+   const spd=6-level
+   c.save()
+   c.strokeStyle='#5c3b24';c.lineWidth=2.5;c.setLineDash([4,4]);c.lineDashOffset=-angle*14
+   c.beginPath();c.moveTo(116,60);c.lineTo(56,56);c.moveTo(116,74);c.lineTo(56,66);c.stroke()
+   c.setLineDash([])
+   c.restore()
    bayerShadow(116,74,30,12,.34,2)
    c.save();c.translate(116,67);c.rotate(angle)
+   // Outer circular wooden wheel rim
+   c.strokeStyle='#241d33';c.lineWidth=7;c.beginPath();c.arc(0,0,24,0,PI*2);c.stroke()
+   c.strokeStyle='#965b2c';c.lineWidth=4;c.beginPath();c.arc(0,0,24,0,PI*2);c.stroke()
    for(let i=0;i<8;i++){
     c.rotate(PI/4)
-    box(-3,-28,6,28,'#6c4020');box(-2,-27,4,26,'#c67e3d')
-    edge(-9,-31,18,8,'#a3672c');box(-7,-29,14,2,'#ffe196')
+    box(-2.5,-26,5,26,'#5e361a');box(-1.5,-25,3,24,'#c67e3d')
+    edge(-8,-30,16,7,i===0?'#e5b34f':'#a3672c')
+    box(-6,-29,12,2,i===0?'#fff7cc':'#ffe196')
    }
    c.restore()
+   // Flying water spray droplets off spinning paddles
+   if(spd>0){
+    for(let i=0;i<6;i++){
+     const da=angle+i*1.05,rr=28+((t*.04+i*5)%9)
+     box(116+Math.cos(da)*rr,67+Math.sin(da)*rr,2,2,'#c8f8ffaa')
+    }
+   }
    oval(116,67,9,9,ink);oval(116,67,7,7,gold);oval(116,67,3,3,ivory)
    // Glass hall indicator lantern with Bayer dither bloom when lit
    if(lit){
@@ -2723,7 +2795,7 @@ const corridorObjects=[
  ['westDoor','西塔工房',54,240],
  ['hallArch','回中央大廳',590,248]
 ]
-let corridorBattle=null,afterimages=[],leafShots=[],blinkFlash=0,screenShake=0,lastFloorTap={t:0,x:0,y:0},inoHero=null,impSprite=null
+let corridorBattle=null,afterimages=[],leafShots=[],blinkFlash=0,screenShake=0,lastFloorTap={t:0,x:0,y:0},inoHero=null,impSprite=null,hoveredEnemy=null,floatPops=[]
 
 function corridorBackground(){
  window.ferryBobY=0;c.imageSmoothingEnabled=false
@@ -2799,16 +2871,17 @@ function makeArmor(x,y,hp=3){
 }
 
 function spawnAfterimages(x1,y1,x2,y2,kind='me'){
- const steps=4
- for(let i=0;i<steps;i++){
-  const f=i/steps
+ const count=5
+ for(let i=0;i<count;i++){
+  const f=i/count
   afterimages.push({
    kind,x:x1+(x2-x1)*f,y:y1+(y2-y1)*f,
-   life:0.42+i*0.04,max:0.42+i*0.04,
+   life:0.55+i*0.05,max:0.55+i*0.05,
    face:x2>=x1?1:-1
   })
  }
 }
+function addFloatPop(x,y,text,col='#ffe996'){floatPops.push({x,y,text,col,t:0,dur:0.85})}
 
 function blinkTo(tx,ty){
  if(!save?.skills?.blink)return false
@@ -2834,6 +2907,7 @@ function blinkTo(tx,ty){
   if(walk(save.n,cx,cy)){cat.x=cx;cat.y=cy}
  }
  blinkFlash=0.62
+ addFloatPop(tx,ty-46,'✦ -1 魔力','#9beeff')
  window.castFx?.('portal',tx,ty)
  tone(880,.16,.032,0,'sine');tone(1320,.24,.025,.05,'triangle')
  hud()
@@ -2846,11 +2920,19 @@ function tryDoubleTapBlink(x,y){
  const dt=now-lastFloorTap.t
  const d=Math.hypot(x-lastFloorTap.x,y-lastFloorTap.y)
  lastFloorTap={t:now,x,y}
- if(dt>35&&dt<340&&d<28){
+ if(dt>30&&dt<420&&d<42){
   lastFloorTap.t=0
   return blinkTo(x,y)
  }
  return false
+}
+function findCorridorEnemy(x,y){
+ if(!corridorBattle||!['fight1','fight2'].includes(corridorBattle.phase))return null
+ for(const e of corridorBattle.enemies){
+  if(!e.alive)continue
+  if(Math.abs(x-e.x)<40&&y>=e.y-78&&y<=e.y+14)return e
+ }
+ return null
 }
 
 function launchLeafStrike(enemy){
@@ -2868,15 +2950,10 @@ function launchLeafStrike(enemy){
 }
 
 function hitCorridorEnemy(x,y){
- if(!corridorBattle||!['fight1','fight2'].includes(corridorBattle.phase))return false
- for(const e of corridorBattle.enemies){
-  if(!e.alive)continue
-  if(Math.abs(x-e.x)<36&&y>=e.y-74&&y<=e.y+12){
-   launchLeafStrike(e)
-   return true
-  }
- }
- return false
+ const e=findCorridorEnemy(x,y)
+ if(!e)return false
+ launchLeafStrike(e)
+ return true
 }
 
 function updateCorridorBattle(dt){
@@ -2885,6 +2962,10 @@ function updateCorridorBattle(dt){
  for(let i=afterimages.length-1;i>=0;i--){
   afterimages[i].life-=dt
   if(afterimages[i].life<=0)afterimages.splice(i,1)
+ }
+ for(let i=floatPops.length-1;i>=0;i--){
+  floatPops[i].t+=dt
+  if(floatPops[i].t>=floatPops[i].dur)floatPops.splice(i,1)
  }
  // Leaf projectiles flying toward enemies
  for(let i=leafShots.length-1;i>=0;i--){
@@ -2897,6 +2978,7 @@ function updateCorridorBattle(dt){
    const e=s.enemy
    if(e&&e.alive){
     e.hp-=1;e.hitFlash=0.28;screenShake=Math.max(screenShake,0.18)
+    addFloatPop(e.x,e.y-74,'❧ -1','#94f7be')
     window.castFx?.('burst',e.x,e.y-12)
     tone(e.hp<=0?240:440,.22,.04,0,'sawtooth')
     if(e.hp<=0){e.alive=false;e.dieT=0.65;window.castFx?.('portal',e.x,e.y)}
@@ -2914,6 +2996,7 @@ function updateCorridorBattle(dt){
    cb.enemies[0].hp=3
    cb.enemies[0].hitFlash=0.35
    screenShake=0.32
+   addFloatPop(cb.enemies[0].x,cb.enemies[0].y-76,'喀！ -1','#ffe48f')
    window.castFx?.('burst',cb.enemies[0].x,cb.enemies[0].y-16)
    tone(330,.2,.04,0,'square');tone(587,.24,.03,.05,'triangle')
   }
@@ -3083,6 +3166,12 @@ function drawCorridorOverlay(){
    }else{
     edge(e.x-16,e.y-52+bob,32,48,'#68738c');oval(e.x,e.y-56+bob,12,10,'#4e576d');box(e.x-6,e.y-57+bob,12,3,'#ff7744')
    }
+   // Hover reticle when aiming Nature Skill「星葉微擊」at enemy
+   if(e.alive&&hoveredEnemy===e){
+    c.save();c.strokeStyle='#8ff7be';c.lineWidth=1.8;c.globalAlpha=.85
+    c.beginPath();c.ellipse(round(e.x),round(e.y+2),28,10,0,0,PI*2);c.stroke()
+    c.restore()
+   }
    // Crisp mini HP bar above enemy
    if(e.alive){
     const bw=38,bx=round(e.x-bw/2),by=round(e.y-76+bob)
@@ -3111,6 +3200,14 @@ function drawCorridorOverlay(){
   softPool(s.cx,s.cy,16,16,'#8ef5b4',.55)
   at(s.cx,s.cy,()=>{c.rotate(s.t*20);oval(0,0,7,3,'#79f2a8');oval(0,0,4,1.5,'#fff4b8')})
   star(s.cx,s.cy,3,'#ffffff')
+  c.restore()
+ }
+ // Floating hit & blink popups
+ for(const p of floatPops){
+  const a=1-p.t/p.dur,fy=round(p.y-p.t*26)
+  c.save();c.globalAlpha=Math.max(0,a);c.font='bold 12px sans-serif';c.textAlign='center'
+  c.fillStyle='#10182b';c.fillText(p.text,round(p.x)+1,fy+1)
+  c.fillStyle=p.col;c.fillText(p.text,round(p.x),fy)
   c.restore()
  }
  // Brief bright white blink teleport flash overlay
@@ -3315,7 +3412,7 @@ function update(dt){
  if(item!==near){near=item;hud()}
 }
 function itemRange(o){return ['pool','banquet','guests'].includes(o.id)?78:46}
-const heights={bed:49,exit:68,window:83,trunk:19,deskNote:40,shelf:52,chair:46,hearth:55,gate:42,stairs:24,back:16,stars:60,view:14,letter:13,cart:44,pool:72,bench:28,leaf:12,bag:25,desk:66,banquet:44,guests:44,rope:16,lamp:61}
+const heights={bed:49,exit:68,window:83,trunk:19,deskNote:40,shelf:52,chair:46,hearth:55,gate:42,stairs:24,back:16,westGate:26,westDoor:58,hallArch:64,stars:60,view:14,letter:13,cart:44,pool:72,bench:28,leaf:12,bag:25,desk:66,banquet:44,guests:44,rope:16,lamp:61}
 let voyage
 function sailScene(arrival,after){
  $('toast').style.opacity=0
@@ -3447,13 +3544,15 @@ function hitTest(x,y){
  return o||null
 }
 W.onpointermove=e=>{
- if(mode!=='play'){if(hoveredId){hoveredId=window.hoveredId=null;W.style.cursor='default'}return}
+ if(mode!=='play'){if(hoveredId){hoveredId=window.hoveredId=null;W.style.cursor='default'}hoveredEnemy=null;return}
  let b=W.getBoundingClientRect(),x=(e.clientX-b.left)*640/b.width,y=(e.clientY-b.top)*360/b.height;
+ hoveredEnemy=typeof findCorridorEnemy==='function'?findCorridorEnemy(x,y):null;
+ if(hoveredEnemy){hoveredId=window.hoveredId=null;W.style.cursor='crosshair';return}
  let hit=hitTest(x,y);
  let id=hit==='bes'?'bes':(hit?hit.id:null);
  if(id!==hoveredId){hoveredId=window.hoveredId=id;W.style.cursor=id?'pointer':'default'}
 }
-W.onpointerleave=()=>{hoveredId=window.hoveredId=null;W.style.cursor='default'}
+W.onpointerleave=()=>{hoveredId=window.hoveredId=null;hoveredEnemy=null;W.style.cursor='default'}
 W.onpointerdown=e=>{
  if(mode!=='play')return
  let b=W.getBoundingClientRect(),x=(e.clientX-b.left)*640/b.width,y=(e.clientY-b.top)*360/b.height
@@ -3958,6 +4057,7 @@ function interact(id){
  if(mode!=='play')return
  steps=[];routeTo=null;let s=save,n=s.n,it=s.items
  if(n===6){
+  if(corridorBattle&&['fight1','fight2'].includes(corridorBattle.phase)){toast('先打敗暴走的盔甲再離開！');return}
   if(id==='westDoor')return visitWest()
   if(id==='hallArch'){place(3,112,286);return resume()}
   return
