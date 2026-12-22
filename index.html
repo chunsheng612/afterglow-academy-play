@@ -959,39 +959,38 @@ function env(n){
  if(save&&!n&&mode!=='title'){
   const fg=imgs.ferry_deck_fg,lk=imgs.lake;
   if(fg&&fg.naturalWidth&&lk&&lk.naturalWidth){
-   // Living parallax: distant sunset lake & Academy Castle slowly drift leftward/closer
-   // while the entire wooden ship deck gently rides up & down on twilight waves!
-   const drift=(Math.sin(time*0.16-PI/2)+1)*0.5; // 0 → 1 → 0 smoothly
-   const bgScale=1.10+drift*0.045;
+   // Serene, calm parallax: distant sunset lake & castle drift very slowly with a rock-steady horizon
+   // while the wooden ferry gently breathes on the twilight water (zero motion sickness!).
+   const drift=(Math.sin(time*0.045-PI/2)+1)*0.5;
+   const bgScale=1.04+drift*0.015;
    const bgW=round(640*bgScale),bgH=round(360*bgScale);
    const panX=round(-drift*(bgW-640));
-   const bgBobY=round(-Math.sin(time*1.35)*3.2);
-   const deckBobY=round(Math.sin(time*1.35)*1.8);
+   const deckBobY=round(Math.sin(time*0.65)*0.9);
    window.ferryBobY=deckBobY;
-   // Draw distant sky/lake/castle slightly zoomed & gently drifting behind the ferry
-   c.drawImage(lk,panX,-18+bgBobY,bgW,bgH);
-   // Subtle shimmering water glints on the drifting lake behind the railing
+   // Draw steady distant sky/lake/castle gently drifting behind the ferry
+   c.drawImage(lk,panX,-8,bgW,bgH);
+   // Soft shimmering water glints on the lake behind the railing
    for(let j=0;j<10;j++){
-    let lx=round((28+j*32+panX*.7+Math.sin(time*.9+j)*5)%640);
-    let ly=round(192+(j%4)*8+bgBobY);
-    if(lx>60&&lx<580&&Math.sin(time*2.2+j*1.5)>.15)box(lx,ly,5+(j%2)*3,1,j%2?'#ffd99272':'#a8dcfa58')
+    let lx=round((28+j*32+panX*.5+Math.sin(time*.4+j)*2.5)%640);
+    let ly=round(196+(j%4)*8);
+    if(lx>60&&lx<580&&Math.sin(time*1.1+j*1.5)>.15)box(lx,ly,5+(j%2)*3,1,j%2?'#ffd99260':'#a8dcfa48')
    }
    // Draw crisp moving ship deck foreground + extend bottom hull strip so bobbing never shows a gap!
    c.drawImage(fg,0,deckBobY,640,360);
    if(deckBobY<0)box(0,360+deckBobY,640,-deckBobY+2,'#19283c');
-   // Sync twin hanging lantern warm glow pools to the bobbing ship deck
-   bayerGlow(82,152+deckBobY,28+round(Math.sin(time*3.2)*2),'#ffba50',.18,2);
-   bayerGlow(558,152+deckBobY,28+round(Math.sin(time*3.0+1)*2),'#ffba50',.18,2);
-   softPool(82,152+deckBobY,48,40,'#ffbe52',.20+Math.sin(time*3.2)*.03);
-   softPool(558,152+deckBobY,48,40,'#ffbe52',.20+Math.sin(time*3.0+1)*.03);
+   // Sync twin hanging lantern warm glow pools to the gently floating ship deck
+   bayerGlow(82,152+deckBobY,28+round(Math.sin(time*2.2)*1.5),'#ffba50',.18,2);
+   bayerGlow(558,152+deckBobY,28+round(Math.sin(time*2.0+1)*1.5),'#ffba50',.18,2);
+   softPool(82,152+deckBobY,48,40,'#ffbe52',.20+Math.sin(time*2.2)*.025);
+   softPool(558,152+deckBobY,48,40,'#ffbe52',.20+Math.sin(time*2.0+1)*.025);
    softPool(118,292+deckBobY,70,22,'#ffba58',.08);
    softPool(522,292+deckBobY,70,22,'#ffba58',.08);
-   // Foreground wake ripples drifting swiftly leftward beneath both curved hull corners!
+   // Calm wake ripples gliding slowly leftward beneath both curved hull corners
    for(let j=0;j<10;j++){
     let side=j<5?0:540;
-    let wx=round(side+((j*23+100-((time*28+j*13)%100))%100));
+    let wx=round(side+((j*23+100-((time*9+j*13)%100))%100));
     let wy=344+(j%3)*4+round(deckBobY*.5);
-    if(Math.sin(time*2.6+j*1.7)>.05)box(wx,wy,7+(j%2)*4,1,j%2?'#ffe2a67a':'#9ed4f07a')
+    if(Math.sin(time*1.3+j*1.7)>.08)box(wx,wy,7+(j%2)*4,1,j%2?'#ffe2a666':'#9ed4f066')
    }
   }else if(imgs.ferry_deck&&imgs.ferry_deck.naturalWidth){
    window.ferryBobY=0;
@@ -1252,31 +1251,31 @@ function crossing(arrival,t){
  const u=clamp(t/dur);
  const ease=u*u*(3-2*u);
  c.imageSmoothingEnabled=false;
- // Slowly pan & gently zoom the twilight lake background behind the boat so forward travel feels tangible!
- const bgScale=arrival?(1.05+ease*.06):(1.02+ease*.05);
+ // Calmly pan & subtly zoom the twilight lake horizon behind the boat (no dizzy vertical sway!)
+ const bgScale=arrival?(1.02+ease*.025):(1.01+ease*.02);
  const bgW=round(640*bgScale),bgH=round(360*bgScale);
- const bgX=round(arrival?(-16-ease*(bgW-640-16)):(-ease*(bgW-640)));
- const bgY=round(-8-Math.sin(t*1.75)*2.6);
+ const bgX=round(arrival?(-6-ease*(bgW-640-6)):(-ease*(bgW-640)));
+ const bgY=-4;
  if(imgs.lake&&imgs.lake.naturalWidth)c.drawImage(imgs.lake,bgX,bgY,bgW,bgH);
- // Gentle moving stepped water highlights sliding steadily leftward beneath the boat
- for(let j=0;j<28;j++){
-  let rx=round(((j*53+640-((t*32+j*19)%640))%640));
+ // Gentle moving stepped water highlights sliding slowly leftward beneath the boat
+ for(let j=0;j<24;j++){
+  let rx=round(((j*53+640-((t*14+j*19)%640))%640));
   let ry=round(256+(j%6)*15);
-  box(rx,ry,8+(j%3)*5,1,j%2?'#ffe2a66e':'#9ad6f066')
+  box(rx,ry,8+(j%3)*5,1,j%2?'#ffe2a65c':'#9ad6f052')
  }
- softPool(495+bgX*.4,125,130,85,'#ffb05c',.12);
+ softPool(495+bgX*.35,125,130,85,'#ffb05c',.12);
  softPool(arrival?460:180,260,120,38,'#ffbc62',.09);
- // Slow calm horizontal drift + livelier natural wave bob & subtle pitch tilt!
- const x=arrival?(275+85*ease):(165+95*ease);
- const y=(arrival?270:280)+Math.sin(t*1.75)*4.2;
- const tilt=Math.sin(t*1.38)*.022;
- const sc=arrival?(.92+.06*ease):(.98-.07*ease);
+ // Slow serene horizontal drift + subtle natural wave float
+ const x=arrival?(280+75*ease):(170+85*ease);
+ const y=(arrival?272:282)+Math.sin(t*0.95)*2.2;
+ const tilt=Math.sin(t*0.8)*.01;
+ const sc=arrival?(.92+.05*ease):(.97-.05*ease);
  const ferry=imgs.prop_ferry;
- softPool(x,y+12,round(76*sc),10,'#ffbf5a',.19+Math.sin(t*2.4)*.03);
- for(let j=0;j<14;j++){
-  let wx=round(x-68*sc-((t*16+j*17)%60));
+ softPool(x,y+12,round(76*sc),10,'#ffbf5a',.19+Math.sin(t*1.8)*.02);
+ for(let j=0;j<12;j++){
+  let wx=round(x-68*sc-((t*8+j*17)%60));
   let wy=round(y+4+(j%5)*3);
-  box(wx,wy,7+(j%3)*4,1,j%2?'#ffe2a67a':'#9fd6f066')
+  box(wx,wy,7+(j%3)*4,1,j%2?'#ffe2a666':'#9fd6f055')
  }
  if(ferry&&ferry.naturalWidth){
   const fw=ferry.naturalWidth*sc,fh=ferry.naturalHeight*sc;
@@ -1635,7 +1634,7 @@ function world(t){
  for(let b of bubbles){
   let p=b.t/b.dur,a=p<.18?(p/.18):(p>.72?(1-(p-.72)/.28):1);
   let anchor=b.target==='bes'?cat:(b.target==='player'?player:(npcPos[b.target]||scene.find(s=>s.id===b.target)||player));
-  let bx=anchor.x+b.ox,by=anchor.y-(b.target==='bes'?28:46)-round(p*9)+b.oy;
+  let bx=anchor.x+b.ox,by=anchor.y-(b.target==='bes'?40:62)-round(p*8)+b.oy;
   drawBubble(bx,by,b.kind,a)
  }
  c.restore()
