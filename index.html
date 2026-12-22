@@ -807,7 +807,7 @@ function person(id,x,y,face=1,walking=0,back=false,scale=1,custom,dir,holding=fa
   let hb=walking?([0,1,0,-1,0,1,0,-1][frame]):breath;
   let warm=charWarmth(x,y);
   at(x,y,()=>{
-   if(cid==='world'&&pose!=='sit')shadow(0,0,isFloor?13:9,isFloor?4:3);
+   if(cid==='world'&&pose!=='sit')shadow(0,0,round((isFloor?13:9)*scale),round((isFloor?4:3)*scale));
    if(warm>.12)softPool(0,-22,22,26,'#ffba59',warm*.18);
    c.save();
    c.imageSmoothingEnabled=false;
@@ -856,7 +856,7 @@ function kitty(x,y,flip=1,walk=0,asleep=false,scale=1,dir){
   let breath=(!walk&&cid==='world')?(Math.sin(time*2.6+1.2)>.32?-1:0):0;
   let warm=charWarmth(x,y);
   at(x,y,()=>{
-   if(cid==='world'&&!asleep)shadow(0,0,10,3);
+   if(cid==='world'&&!asleep)shadow(0,0,round(10*scale),round(3*scale));
    if(warm>.15&&!asleep)softPool(0,-12,16,14,'#ffba59',warm*.14);
    c.save();
    c.imageSmoothingEnabled=false;
@@ -1640,6 +1640,16 @@ function feastView(f,t){
  if(photo&&!still&&t>=2.84&&t<3.3)box(0,0,640,360,'rgba(255,239,200,'+(.79*(1-ease(2.84,.46)))+')')
 }
 </script><script>'use strict'
+// Draw actors against the dorm's taller door and desk, anchored at their feet.
+function roomScale(y,pet=false){
+ const depth=1+.09*Math.max(0,Math.min(1,(y-205)/115))
+ return (pet?1.82:2.56)*depth
+}
+function besidePlayer(sign=-1,gap=59){
+ const y=Math.min(324,player.y+4)
+ for(const dx of [sign*gap,-sign*gap])if(walk(4,player.x+dx,y))return actor(player.x+dx,y)
+ return actor(player.x,player.y)
+}
 const roomObjects=[['bed','床鋪',70,213],['trunk','行李箱',184,194],['shelf','舊書架',183,162],['window','窗邊',311,186],['deskNote','書桌',462,204],['exit','下樓去大廳',586,201]]
 const morningHall=[['back','回宿舍',321,312],['fire','壁爐',55,168],['pool','噴泉',320,223],['ron','池邊的男孩',241,215],['chef','柚婆',576,185],['lia','莉亞',408,256],['ino','伊諾',554,255],['banquet','早餐長桌',487,268],['guests','值日生',138,268],['sign','舊水路圖',146,187],['stars','星辰儀',320,155]]
 // Pocket-sized pixel sketches, also embedded in the offline edition.
@@ -1668,24 +1678,24 @@ function wakeUp(){
   save.hold=a.hold;place(a.n,a.x,a.y);return resume()
  }
  save.morning={};save.hold=false
- place(4,139,242);cat=actor(109,239)
+ place(4,173,256);cat=actor(110,256)
  tone(587,.95,.026);tone(880,1,.018,.42)
  const finish=()=>{
   if(!voyage?.dawn)return
   voyage=null
   say(['九月二日，早上六點十分。你在東塔宿舍醒來，半邊臉曬得暖烘烘的，腳趾頭卻冷得要命。','你坐起來一看。整條被子都滑到了床尾，Bes 裹在裡頭，只露出一隻耳朵。','我｜昨晚明明說好，一人一半。','Bes｜喵。','你翻開床頭的手冊，昨晚的合照滑到膝蓋上。背面是莉亞畫的三扇窗。','我｜糟了，約好早餐前在大廳碰面。Bes，快起來。','牠把另一隻耳朵也收了進去。你只好掀開被角，等牠慢吞吞地爬下床。'],()=>{resume();toast('點左上方的目標就能帶路。也可以先在宿舍走走。')})
  }
- modal('voyage','<div class="chapter"><small>九月二日　·　06:10</small><h2>東塔的早晨</h2></div><button>略過動畫 ›</button>',finish)
+ modal('voyage','<div class="chapter" style="left:auto;right:5%"><small>九月二日　·　06:10</small><h2>東塔的早晨</h2></div><button>略過動畫 ›</button>',finish)
  waitKey=finish;M.querySelector('button').onclick=finish
  voyage={dawn:true,after:finish,start:performance.now(),reduced:matchMedia('(prefers-reduced-motion: reduce)').matches}
 }
 function showDawn(t){
  env(4)
  const f=smoothStep((t-1.15)/2.3),jump=smoothStep((t-1.72)/.88)
- person('me',139,242,1,0,false,1,null,'SE',false,t<1.7?'floorSit':null)
- kitty(82+27*jump,156+83*jump-18*Math.sin(jump*Math.PI),jump===1?-1:1,jump>0&&jump<1?jump*10:0,t<1.55,1,jump===1?'NW':'SE')
+ person('me',173,256,1,0,false,roomScale(256),null,'SE',false,t<1.7?'floorSit':null)
+ kitty(75+35*jump,152+104*jump-25*Math.sin(jump*Math.PI),jump===1?-1:1,jump>0&&jump<1?jump*10:0,t<1.55,roomScale(256,true),jump===1?'NW':'SE')
  copyStage(passageFrame)
- frameCamera(passageFrame,150+170*f,193-13*f,2.33-1.33*f)
+ frameCamera(passageFrame,200+120*f,173+7*f,1.65-.65*f)
  box(0,0,640,360,'rgba(8,12,40,'+(.8*(1-smoothStep(t/1.3)))+')')
 }
 function dawnGoal(){
@@ -1938,7 +1948,7 @@ function present(o){
  return true
 }
 function actor(x,y){return {x,y,face:1,back:false,dir:'SE',m:0}}
-function place(n,x,y){save.n=n;if(n===2)save.seenYard=true;if(n===3)save.seenHall=true;sitting=null;floorSit=null;besAct=null;bubbles=[];npcPos={};benchVisit=null;castUntil=0;hoveredId=window.hoveredId=null;player=actor(x,y);cat=actor(x-24,y+4);if(!walk(n,cat.x,cat.y))cat=actor(x,y);steps=[];trail=[];routeTo=null;near=null;scene=(save.morning&&n===3?morningHall:scenes[n]).map(([id,name,x,y])=>({id,name,x,y}));window.castFx?.('clearAll');window.castFx?.('portal',x,y);persist();hud()}
+function place(n,x,y){save.n=n;if(n===2)save.seenYard=true;if(n===3)save.seenHall=true;sitting=null;floorSit=null;besAct=null;bubbles=[];npcPos={};benchVisit=null;castUntil=0;hoveredId=window.hoveredId=null;player=actor(x,y);cat=n===4?besidePlayer():actor(x-24,y+4);if(!walk(n,cat.x,cat.y))cat=actor(x,y);steps=[];trail=[];routeTo=null;near=null;scene=(save.morning&&n===3?morningHall:scenes[n]).map(([id,name,x,y])=>({id,name,x,y}));window.castFx?.('clearAll');window.castFx?.('portal',x,y);persist();hud()}
 function move(a,dx,dy){if(dx)a.face=Math.sign(dx);a.back=dy<0&&Math.abs(dy)>Math.abs(dx)*.4;a.dir=dir8(dx,dy,a.dir);a.x+=dx;a.y+=dy;a.m=(a.m||.1)+Math.hypot(dx,dy)*.23;if(Math.random()<(a===player?.18:.12))window.castFx?.('step',a.x,a.y)}
 function follow(a,queue,speed){if(!queue.length){a.m=0;return}
  while(speed>0&&queue.length){let b=queue[0],l=dist(a,b);if(l<.01){queue.shift();continue}let r=Math.min(speed/l,1);move(a,(b.x-a.x)*r,(b.y-a.y)*r);speed-=l;if(r===1)queue.shift()}}
@@ -1984,7 +1994,7 @@ function updateBenchVisit(dt){
 }
 function update(dt){
  // Shift is quietly reserved for a future short forward dash (double-tap on mobile); single walk speed for now.
- let a=player,n=save.n,dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),v=dt*88
+ let a=player,n=save.n,dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),v=dt*(n===4?126:88)
  if(dx||dy){if(sitting)standUpFromBench();floorSit=null;besAct=null;steps=[];routeTo=null;let l=Math.hypot(dx,dy);dx*=v/l;dy*=v/l;if(!walk(n,a.x+dx,a.y))dx=0;if(!walk(n,a.x+dx,a.y+dy))dy=0;move(a,dx,dy)}
  else if(sitting){a.m=0;cat.m=0}
  else if(floorSit){
@@ -2009,7 +2019,7 @@ function update(dt){
     if(Math.random()<.52){
      let tries=0,picked=null;
      while(tries++<12&&!picked){
-      let ang=Math.random()*PI*2,rad=16+Math.random()*24;
+      let ang=Math.random()*PI*2,rad=(n===4?55:16)+Math.random()*24;
       let tx=floorSit.x+Math.cos(ang)*rad,ty=floorSit.y+Math.sin(ang)*rad*.72;
       if(walk(n,tx,ty)&&Math.hypot(tx-floorSit.x,ty-floorSit.y)>12)picked={x:tx,y:ty}
      }
@@ -2035,8 +2045,8 @@ function update(dt){
  if(besAct&&time>=besAct.until){besAct=null}
  if(besAct&&besAct.type==='think'&&besAct.stage===0&&time>=besAct.until-1.3){besAct.stage=1;addBubble('player','idea',1.5)}
  if(!steps.length&&routeTo){let item=routeTo;routeTo=null;if(present(item)&&dist(a,item)<=itemRange(item)){a.face=item.x>=a.x?1:-1;a.back=item.y<a.y-20;a.dir=dir8(item.x-a.x,item.y-a.y,a.dir);a.m=0;interact(item.id)}else toast('再靠近一點試試看。');return}
- if(!sitting&&!floorSit&&!save.hold&&time>toCat){if(dist(cat,a)>31)trail=path(cat,a,n,22);else trail=[];toCat=time+.18}
- if(!sitting&&!floorSit&&!save.hold)follow(cat,trail,dt*100)
+ if(!sitting&&!floorSit&&!save.hold&&time>toCat){if(dist(cat,a)>(n===4?67:31))trail=path(cat,a,n,n===4?58:22);else trail=[];toCat=time+.18}
+ if(!sitting&&!floorSit&&!save.hold)follow(cat,trail,dt*(n===4?148:100))
  updateBenchVisit(dt)
  for(let i=bubbles.length-1;i>=0;i--){bubbles[i].t+=dt;if(bubbles[i].t>=bubbles[i].dur)bubbles.splice(i,1)}
  let item=scene.filter(o=>present(o)&&dist(objPos(o),a)<itemRange(o)).sort((l,r)=>dist(objPos(l),a)-dist(objPos(r),a))[0]
@@ -2120,21 +2130,22 @@ function world(t){
   }
  }
  if(hoveredId==='bes'&&!save.hold){
-  html+='<span class="tag hovered" style="left:'+cat.x/6.4+'%;top:'+(cat.y-30)/3.6+'%">Bes</span>'
+  html+='<span class="tag hovered" style="left:'+cat.x/6.4+'%;top:'+(cat.y-(save.n===4?53:30))/3.6+'%">Bes</span>'
  }
  if(html!==labels){labelsBox.innerHTML=html;labels=html}
  let isCasting=castUntil>0&&time<castUntil&&!player.m&&!sitting&&!floorSit
+ const dorm=save.n===4,heroSize=dorm?roomScale(player.y):1,petSize=dorm?roomScale(cat.y,true):1
  let pPose=isCasting?'cast':(besAct&&besAct.type==='pet'?'pet':null)
  if(sitting){
   // prop_bench.png faces down-left (SW); seat both player & Bes facing SW squarely against the backrest!
   stack.push([sitting.y+1,()=>person('me',sitting.x-6,sitting.y-3,-1,0,false,1,null,'SW',!!save.hold,'sit')])
   if(!save.hold)stack.push([sitting.y+1.5,()=>kitty(sitting.x+16,sitting.y-10,-1,0,true,1,'SW')])
  }else if(floorSit){
-  stack.push([floorSit.y,()=>person('me',floorSit.x,floorSit.y,player.face,0,false,1,null,'SE',!!save.hold,'floorSit')])
-  if(!save.hold)stack.push([cat.y,()=>kitty(cat.x,cat.y,cat.face,cat.m,floorSit.besState==='rest',1,cat.dir)])
+  stack.push([floorSit.y,()=>person('me',floorSit.x,floorSit.y,player.face,0,false,heroSize,null,'SE',!!save.hold,'floorSit')])
+  if(!save.hold)stack.push([cat.y,()=>kitty(cat.x,cat.y,cat.face,cat.m,floorSit.besState==='rest',petSize,cat.dir)])
  }else{
-  stack.push([player.y,()=>person('me',player.x,player.y,player.face,player.m,player.back,1,null,player.dir,!!save.hold,pPose)])
-  if(!save.hold)stack.push([cat.y,()=>kitty(cat.x,cat.y,cat.face,cat.m,false,1,cat.dir)])
+  stack.push([player.y,()=>person('me',player.x,player.y,player.face,player.m,player.back,heroSize,null,player.dir,!!save.hold,pPose)])
+  if(!save.hold)stack.push([cat.y,()=>kitty(cat.x,cat.y,cat.face,cat.m,false,petSize,cat.dir)])
  }
  stack.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]())
  window.drawMagicFront?.(save.n,dt,steps,guideActive)
@@ -2142,7 +2153,7 @@ function world(t){
  for(let b of bubbles){
   let p=b.t/b.dur,a=p<.18?(p/.18):(p>.72?(1-(p-.72)/.28):1);
   let anchor=b.target==='bes'?cat:(b.target==='player'?player:(npcPos[b.target]||scene.find(s=>s.id===b.target)||player));
-  let bx=anchor.x+b.ox,by=anchor.y-(b.target==='bes'?40:62)-round(p*8)+b.oy;
+  let bx=anchor.x+b.ox,by=anchor.y-(dorm?(b.target==='bes'?61:129):b.target==='bes'?40:62)-round(p*8)+b.oy;
   drawBubble(bx,by,b.kind,a)
  }
  c.restore()
@@ -2154,7 +2165,7 @@ function walkTo(item){if(mode!=='play')return;if(sitting)standUpFromBench();floo
 labelsBox.onclick=e=>{let o=scene.find(v=>v.id===e.target.dataset.ref&&present(v));if(o)walkTo(o)}
 function hitTest(x,y){
  if(!save||mode!=='play')return null;
- if(!save.hold&&dist({x,y:y+7},cat)<16)return 'bes';
+ if(!save.hold&&dist({x,y:y+(save.n===4?17:7)},cat)<(save.n===4?29:16))return 'bes';
  if(save.morning&&save.n===3&&Math.abs(x-320)<54&&y>=14&&y<=137)return scene.find(o=>o.id==='stars')
  if(save.n===4&&x>149&&x<210&&y>46&&y<155)return scene.find(o=>o.id==='shelf')
  let o=scene.filter(v=>{if(!present(v))return false;let p=objPos(v);return Math.abs(p.x-x)<({bed:56,window:71,deskNote:55,exit:37,banquet:75,guests:75,pool:56,gate:55,desk:38,cart:35,bench:34,rope:24}[v.id]||22)&&y<=p.y+10&&y>p.y-(heights[v.id]||44)-20}).sort((a,b)=>Math.abs(objPos(a).x-x)-Math.abs(objPos(b).x-x))[0];
@@ -2460,6 +2471,7 @@ function companion(){
    if(!save.hold){
     let tx=player.x+(player.face||1)*20,ty=player.y+2;
     if(walk(save.n,tx,ty)){cat.x=tx;cat.y=ty}
+    if(save.n===4){cat=besidePlayer(player.face,49);player.face=Math.sign(cat.x-player.x)||1;trail=[]}
     cat.face=-(player.face||1);cat.dir=cat.face<0?'W':'E';cat.m=0
    }
    besAct={type:'pet',until:time+2.4,stage:0};
@@ -2471,6 +2483,7 @@ function companion(){
   {key:'hold',path:'M150,150 L249,51 A140,140 0 0,1 249,249 Z',ix:240,iy:130,lx:240,ly:152,sx:240,sy:168,icon:holdIcon,label:holdLabel,sub:holdSub,primary:false,fn:()=>{
    save.hold=!save.hold;
    cat=actor(player.x+(save.hold?0:(player.face||1)*18),player.y+(save.hold?0:4));
+   if(!save.hold&&save.n===4)cat=besidePlayer(player.face);
    if(!save.hold&&!walk(save.n,cat.x,cat.y))cat=actor(player.x,player.y);
    trail=[];floorSit=null;
    resume();
@@ -2483,8 +2496,8 @@ function companion(){
    besAct=null;steps=[];routeTo=null;
    floorSit={x:player.x,y:player.y,besState:'idle',besTimer:1.4,besTarget:null,bubbleTimer:1.1};
    if(!save.hold){
-    let tx=player.x+20,ty=player.y+2;
-    if(!walk(save.n,tx,ty))tx=player.x-20;
+    let tx=player.x+(save.n===4?59:20),ty=player.y+2;
+    if(!walk(save.n,tx,ty))tx=player.x-(save.n===4?59:20);
     if(walk(save.n,tx,ty)){cat.x=tx;cat.y=ty;cat.face=tx>player.x?-1:1;cat.dir=cat.face<0?'SW':'SE';cat.m=0}
    }
    resume();
