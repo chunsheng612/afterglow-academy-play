@@ -407,6 +407,29 @@ p{margin:.48em 0}
 #dayGoal{position:absolute;top:16%;left:2%;font-size:.8em;max-width:49%;text-align:left;padding:.4em .7em}
 @media(orientation:portrait){#dayGoal{top:25%;font-size:9px}}
 @media(orientation:portrait){.intro:has(#actions button:nth-child(4)){font-size:8px}.intro .subtitle{margin-bottom:.4em}.intro small{display:none}}
+.albumLink{position:absolute;top:6%;right:4%}
+.album{width:91%;font-size:1.52cqw;text-align:center;background:radial-gradient(ellipse at top,#30435d,#101d34 77%);color:#ffe2a2;border:2px solid #cba465;outline:1px solid #a78653;outline-offset:-.52em;padding:1.65em 1.4em 1.3em;border-radius:.65em;box-shadow:0 1em 5em #030813cc}
+.album header{font-size:.8em;letter-spacing:.23em}
+.album h2{font:700 1.9em serif;letter-spacing:.18em;margin:.22em 0 1em;color:#fff1d2}
+#prints{display:flex;gap:3%;justify-content:center}
+#prints button{width:30.5%;background:linear-gradient(135deg,#fff6db,#eddcb6);border:0;border-radius:2px;padding:.56em .56em .92em;color:#432915;text-shadow:none;box-shadow:0 .38em .65em #040b18aa;position:relative;transform:rotate(-2deg)}
+#prints button:nth-child(2){transform:rotate(1.6deg)}
+#prints button:nth-child(3){transform:rotate(-1deg)}
+#prints button:before{content:'';position:absolute;z-index:1;top:-.48em;left:33%;width:34%;height:1.1em;background:#e2c48bbf;transform:rotate(-4deg)}
+#prints button:is(:hover,:focus-visible){transform:translateY(-.45em);outline:2px solid #ffc870;filter:brightness(1.06)}
+.printImage{position:relative}
+.printImage img{width:100%;aspect-ratio:1.56;object-fit:cover;display:block}
+#prints button:nth-child(3) img{filter:grayscale(1) brightness(.8)}
+.printImage span{position:absolute;left:0;bottom:0;background:#101b30eb;color:#ffe09a;padding:.32em .7em;font-size:.86em}
+#prints b{display:block;font:700 1.16em serif;margin:.7em auto .32em}
+.caption{font-size:.83em;color:#715039}
+.album p{margin:2em 0 .8em;font-size:.9em;color:#f5ebd5}
+@media(orientation:portrait){
+ #modal.menu:has(.album){overflow:auto;align-items:flex-start;background:#101d34}
+ .album{font-size:14px;width:100%;padding:1.5em}
+ #prints{flex-direction:column;align-items:center;gap:1.5em}
+ #prints button{width:min(90%,18em)}
+}
 </style>
 <div id="stage"><canvas id="world" width="640" height="360"></canvas><div id="labels"></div><div id="hud" hidden></div><div id="modal"></div><div id="toast"></div></div><div id="rotate">建議將裝置橫放遊玩</div>
 <script>'use strict';
@@ -1744,9 +1767,9 @@ function showDawn(t){
  frameCamera(passageFrame,239+81*f,205-25*f,1.85-.85*f)
  box(0,0,640,360,'rgba(8,12,40,'+(.8*(1-smoothStep(t/1.3)))+')')
 }
-function dawnGoal(){
- const d=save.morning
- if(save.n===4)return ['exit',d.met?'回中央大廳':'下樓找伊諾和莉亞']
+function dawnGoal(state=save){
+ const d=state.morning
+ if(state.n===4)return ['exit',d.met?'回中央大廳':'下樓找伊諾和莉亞']
  if(!d.met)return ['lia','到長桌和朋友會合']
  if(!d.aligned)return ['stars','拿合照對照星辰儀']
  if(!d.wet)return ['pool','到池邊找水流的入口']
@@ -2258,7 +2281,7 @@ setInterval(()=>{if(!audio||!sound||document.hidden||['night','out'].includes(fe
 function toast(txt){clearTimeout(toastTimer);$('toast').textContent=txt;$('toast').style.opacity=1;toastTimer=setTimeout(()=>$('toast').style.opacity=0,2800)}
 function esc(s){let t=document.createElement('div');t.textContent=s;return t.innerHTML}
 function read(){try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
-function persist(){if(!save)return;save.pos=[player.x,player.y];try{localStorage.setItem(key,JSON.stringify(save))}catch{storeOK=false}}
+function persist(){if(!save)return;save.pos=[player.x,player.y];if(save.replay)return;try{localStorage.setItem(key,JSON.stringify(save))}catch{storeOK=false}}
 const ruleLinks={trace:['S07','S-4-6'],route:['T08','C-I-3','F-I-4'],cookie:['F01','Eb-IV-2','Eb-IV-3'],stone:['S02','INc-II-4','N-4-9'],crumb:['Q05','N-2-10'],cup:['Q03','N-2-9']}
 function reward(id,name,detail,pot=0,field=''){
  if(save.items[id])return
@@ -2357,12 +2380,12 @@ function castStarlight(){
  [523,659,784,1046].forEach((f,i)=>tone(f,.42,.032,i*.07));
  toast('✧ '+g[1])
 }
-function goal(){
- if(save.morning)return dawnGoal()
- if(!save.n)return !save.letter?['letter','拾起入學信，看看報到時間']:!save.met?['ino','和雀斑男孩打個招呼']:['sail','找船夫，準備靠岸']
- if(save.n===1)return !save.badge?['desk','向艾琳辦理新生登記']:['stairs','走上石階，前往城堡']
- if(save.n===2)return ['gate','穿過庭院，推開城堡大門']
- return !save.lia?['lia','找到朝你招手的女孩']:save.done?['banquet','回長桌補吃晚餐或重看合照']:['banquet','回新生長桌，參加晚宴']
+function goal(state=save){
+ if(state.morning)return dawnGoal(state)
+ if(!state.n)return !state.letter?['letter','拾起入學信，看看報到時間']:!state.met?['ino','和雀斑男孩打個招呼']:['sail','找船夫，準備靠岸']
+ if(state.n===1)return !state.badge?['desk','向艾琳辦理新生登記']:['stairs','走上石階，前往城堡']
+ if(state.n===2)return ['gate','穿過庭院，推開城堡大門']
+ return !state.lia?['lia','找到朝你招手的女孩']:state.done?['banquet','回長桌補吃晚餐或重看合照']:['banquet','回新生長桌，參加晚宴']
 }
 function jump(){let o=scene.find(o=>o.id===goal()[0]&&present(o));if(o)walkTo(o)}
 function hud(){
@@ -2419,27 +2442,77 @@ function say(lines,after=resume){
  }next()
 }
 function choose(title,text,actions){panel(title,'<p>'+text+'</p>',actions)}
+function loadJourney(s){
+ awaken();save=s;place(s.n,...s.pos);continueNight()
+}
+function chapterAlbum(fromMenu=false){
+ if(fromMenu)persist()
+ const s=read(),back=fromMenu?options:title
+ modal('menu','<section class="album"><header>✦　星穹魔法學院　✦</header><h2>旅程相簿</h2><div id="prints"></div><p></p><footer></footer></section>',back)
+ const book=M.querySelector('.album')
+ function print(image,label,name,detail,open){
+  const card=btn('',open)
+  card.innerHTML='<div class="printImage"><img alt=""><span></span></div><b></b><div class="caption"></div>'
+  card.querySelector('img').src=imgs[image].src
+  function addProp(asset,left,bottom,width){
+   const prop=new Image()
+   prop.src=imgs[asset].src;prop.alt=''
+   prop.style.cssText='position:absolute;height:auto;aspect-ratio:auto;left:'+left+'%;bottom:'+bottom+'%;width:'+width+'%;image-rendering:pixelated'
+   card.querySelector('span').before(prop)
+  }
+  if(label==='第一章')addProp('prop_ferry',32,5,38)
+  if(label==='第二章'){
+   addProp('prop_cart',62,29,24)
+   addProp('npc_ino',46,27,20)
+   addProp('prop_bag',29,24,12)
+   addProp('sp_bes_idle',37,17,18)
+  }
+  card.querySelector('span').textContent=label
+  card.querySelector('b').textContent=name
+  card.querySelector('.caption').textContent=detail
+  $('prints').append(card)
+ }
+ print('lake','第一章','從白石港出發','九月一日　16:00',()=>start(1,!!s))
+ print('dock','第二章','即將抵達學院碼頭','九月一日　18:20',()=>start(2,!!s))
+ if(s){
+  const location=names[s.n],task=s.nightStep?'熄燈以後':goal(s)[1]
+  print(['ferry_deck','dock','yard','hall','dorm'][s.n],'最新進度',location,task,()=>loadJourney(s))
+ }
+ book.querySelector('p').textContent=s?'點彩色照片重玩，重玩不會存檔。點黑白照片回到最新進度。':'選一張照片開始旅程。存檔後，最新進度會以黑白照片收在這裡。'
+ book.querySelector('footer').append(btn(fromMenu?'回到選單':'回到首頁',back))
+}
 function title(){
  let s=read();modal('title','<section class="intro"><em>✦　星穹魔法學院　·　開學篇</em><h1>餘光之城</h1><div class="subtitle serif">開學日記</div><div id="actions"></div><small>白石港　／　星穹魔法學院　　✧　支援滑鼠、鍵盤與觸控</small></section>')
  let b=$('actions')
- if(s)b.append(btn('繼續旅程　›',()=>{awaken();save=s;place(s.n,...s.pos);continueNight()},true))
+ const albumButton=btn('▣　旅程相簿',()=>chapterAlbum());albumButton.className='albumLink';M.append(albumButton)
+ if(s)b.append(btn('繼續旅程　›',()=>loadJourney(s),true))
  if(s?.done&&!s.morning&&!s.nightStep)b.append(btn(s.pausedDawn?'繼續第二天':'九月二日　宿舍的早晨',()=>{awaken();save=s;place(s.n,...s.pos);wakeUp()}))
  b.append(btn('開始新旅程　›',()=>{awaken();if(s)panel('另開新旅程？','目前的進度會被替換。',[['取消',title],['重新開始',start,true]],title);else start()},!s),btn(sound?'♫　音樂開啟':'♫　音樂關閉',soundOn))
 }
-function start(){
+function landAtDock(s){sailScene(true,()=>{s.mem.push('九月一日傍晚，我抱著 Bes 走下渡船，第一次踏上學院碼頭。');place(1,154,206);reward('ticket','白石港渡船票','九月一日，下午四時。背面有枚藍色的船錨印章。',1);say(['船夫｜欸！等一下！你的船票。','我｜可是我已經下船了。','船夫｜我知道。每年都有幾個畢業生回來問我，第一次來的票還在不在。這回你自己留著。','伊諾望著石階，忽然一句話都不說了。'])})}
+function start(chapter=1,replay=false){
+ awaken()
  save={n:0,name:'',g:0,h:1,s:0,items:{},tags:false,potential:0,practice:{},mp:10,shown:0,mem:[],food:{},pet:0,seenQuests:{}}
+ if(replay)save.replay=true
+ if(chapter===2){
+  save.letter=save.met=true
+  save.items.letter=['有牙印的入學信','收到的第一天，Bes 就在信角咬了兩個洞。',names[0]]
+  save.mem.push('在船上認識了伊諾。他說他哥哥也在這裡念過書。')
+ }
  place(0,224,296)
- sailScene(false,()=>say(['你搭上了前往星穹魔法學院的渡船。這是你入學的第一天，船已經開了快兩個小時。你趴在欄杆邊，望著湖面。遠處的山上，好幾扇窗戶亮了起來。','我｜還有多久才會到啊……','Bes｜喵。','腳邊的短腿貓打了個哈欠，把下巴擱在你的鞋面上。牠倒是睡得很飽。','一陣風把外套口袋裡的入學信吹了出去。幸好，信掉在甲板上。'],()=>panel('在船上走走','<p>點地面移動，點人物或物件會自動走近。點右下角的法杖或按 M，藍光會標出能互動的地方，金色光點會帶你找下一個目標。</p><p>鍵盤可用 WASD 或方向鍵走動，E 互動，空白鍵繼續對話。B 找 Bes，J 開背包。</p><small>進度會存到目前的瀏覽器。背包裡可以隨時查閱任務、物品與服裝。</small>',[['去撿信',resume,true]])))
+ if(chapter===2)return landAtDock(save)
+ sailScene(false,()=>say(['你搭上了前往星穹魔法學院的渡船。這是你入學的第一天，船已經開了快兩個小時。你趴在欄杆邊，望著湖面。遠處的山上，好幾扇窗戶亮了起來。','我｜還有多久才會到啊……','Bes｜喵。','腳邊的短腿貓打了個哈欠，把下巴擱在你的鞋面上。牠倒是睡得很飽。','一陣風把外套口袋裡的入學信吹了出去。幸好，信掉在甲板上。'],()=>panel('在船上走走','<p>點地面移動，點人物或物件會自動走近。點右下角的法杖或按 M，藍光會標出能互動的地方，金色光點會帶你找下一個目標。</p><p>鍵盤可用 WASD 或方向鍵走動，E 互動，空白鍵繼續對話。B 找 Bes，J 開背包。</p><small>'+(replay?'重玩期間不會覆蓋原進度。':'進度會存到目前的瀏覽器。')+'背包裡可以隨時查閱任務、物品與服裝。</small>',[['去撿信',resume,true]])))
 }
 function options(){
- modal('menu','<div class="panel menuPopup"><button class="closeX" aria-label="關閉" onclick="resume()">×</button><h2>旅途選單</h2><div class="hr"></div><div class="menuList" id="menuActs"></div><small>WASD / 方向鍵移動 · E 互動<br>M 施法 · B 找 Bes · J 背包 · Esc 返回<br>'+(storeOK?'已開啟本機自動存檔。':'本機儲存已停用，僅暫存進度。')+'</small></div>',resume)
+ modal('menu','<div class="panel menuPopup"><button class="closeX" aria-label="關閉" onclick="resume()">×</button><h2>旅途選單</h2><div class="hr"></div><div class="menuList" id="menuActs"></div><small>WASD / 方向鍵移動 · E 互動<br>M 施法 · B 找 Bes · J 背包 · Esc 返回<br>'+(save.replay?'重玩中，原進度已保留。':storeOK?'已開啟本機自動存檔。':'本機儲存已停用，僅暫存進度。')+'</small></div>',resume)
  const list=$('menuActs')
  const entries=[
+  ['旅程相簿',()=>chapterAlbum(true)],
   ...(save.morning?[['回到第一晚探索',nightVisit]]:save.done?[[save.pausedDawn?'繼續第二天':'前往第二天',wakeUp,true]]:[]),
   [save.tags?'僅滑鼠移過顯示名稱':'顯示所有物件名稱',()=>{save.tags=!save.tags;resume()}],
   [sound?'關閉音樂':'開啟音樂',()=>{soundOn();resume()}],
   ['切換全螢幕',()=>{if(document.fullscreenElement)document.exitFullscreen();else $('stage').requestFullscreen?.();resume()}],
-  ['存檔並回首頁',()=>{persist();title()}],
+  [save.replay?'結束重玩並回首頁':'存檔並回首頁',()=>{persist();title()}],
   ['繼續旅程',resume,true]
  ]
  for(let a of entries)list.append(btn(...a))
@@ -2645,7 +2718,7 @@ function interact(id){
  }
  if(id==='sail'){
  if(!n){if(!s.letter||!s.met)return say(['船夫｜還有一小段。'+(!s.letter?'那封信是你的吧？別讓風吹走了！':'去陪那個帶大箱子的孩子聊聊吧。他一路都沒停過嘴。')])
- return say(['船夫｜要靠岸囉！先別急著跳，等我把繩子拴好。','船夫｜昨晚有個孩子把整箱衣服忘在船上，害我早上又跑一趟。拜託，走之前看看座位底下。','你拎起旅行袋。Bes 一屁股坐了上去。','我｜下來，我要拿東西了。','Bes 慢慢瞇起眼睛。你只好連貓帶袋子一起提了起來。'],()=>sailScene(true,()=>{s.mem.push('九月一日傍晚，我抱著 Bes 走下渡船，第一次踏上學院碼頭。');place(1,154,206);reward('ticket','白石港渡船票','九月一日，下午四時。背面有枚藍色的船錨印章。',1);say(['船夫｜欸！等一下！你的船票。','我｜可是我已經下船了。','船夫｜我知道。每年都有幾個畢業生回來問我，第一次來的票還在不在。這回你自己留著。','伊諾望著石階，忽然一句話都不說了。'])}))}
+ return say(['船夫｜要靠岸囉！先別急著跳，等我把繩子拴好。','船夫｜昨晚有個孩子把整箱衣服忘在船上，害我早上又跑一趟。拜託，走之前看看座位底下。','你拎起旅行袋。Bes 一屁股坐了上去。','我｜下來，我要拿東西了。','Bes 慢慢瞇起眼睛。你只好連貓帶袋子一起提了起來。'],()=>landAtDock(s))}
  return say(['船夫｜原來剛才跑到我腳邊的是你家的貓啊。','我｜有打擾到你嗎？','船夫｜沒有，挺好。我以前養的也是這種花色，不過腿比牠長一點。','Bes 把頭轉開了。'])
  }
  if(id==='rope')return say(['纜繩一圈圈晾在碼頭邊。你拉了一下，整艘渡船都跟著輕輕晃動。','船夫｜別解開啊，我還在上面呢！'])
@@ -3018,7 +3091,7 @@ function finishNight(){
  if(save.items.photo)save.items.photo[1]='背面畫著窗框和星星。明天早餐前，長桌見。'
  else reward('photo','一張有點模糊的合照','背面畫著窗框和星星。明天早餐前，長桌見。',2)
  persist()
- const end=()=>panel('九月一日　·　熄燈以後','<p>你把合照夾進手冊。Bes 靠著你的膝蓋睡著了，鬍鬚上還沾著一點麵包屑。</p><em>序章完　·　明早的約定</em><p>可以留在今晚的學院繼續探索，回長桌也能重看晚宴。</p>',[['存檔回首頁',()=>{feast=null;title()}],['回到晚宴後探索',resume],['回宿舍過夜',wakeUp,true]],resume)
+ const end=()=>panel('九月一日　·　熄燈以後','<p>你把合照夾進手冊。Bes 靠著你的膝蓋睡著了，鬍鬚上還沾著一點麵包屑。</p><em>序章完　·　明早的約定</em><p>可以留在今晚的學院繼續探索，回長桌也能重看晚宴。</p>',[[save.replay?'結束重玩':'存檔回首頁',()=>{feast=null;title()}],['回到晚宴後探索',resume],['回宿舍過夜',wakeUp,true]],resume)
  if(pendingReward)showItemPopup(end);else end()
 }
 function continueNight(){
