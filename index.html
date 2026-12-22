@@ -301,6 +301,56 @@ p{margin:.48em 0}
 .entry{background:linear-gradient(180deg,#1d2d4ce0,#15213ae8);border:1px solid #967c5455;padding:.6em .82em;border-radius:.38em}
 .entry small{display:block;margin-top:.12em}
 .entry b{color:#fad78c}
+
+/* Tabbed Backpack UI */
+.bagTabs{display:flex;gap:.42em;margin:.2em 0 .68em;border-bottom:1px solid #d9ab5e44;padding-bottom:.42em;flex-wrap:nowrap}
+.bagTab{
+ flex:1;font-size:.8em;padding:.14em .32em;border-width:0;border-image:none;filter:none;
+ border-radius:.45em .45em .2em .2em;
+ background:linear-gradient(180deg,#182848cc,#111d36dd);
+ border:1px solid #9f814e55;color:#bfd3e6;
+ box-shadow:none;letter-spacing:.04em;white-space:nowrap
+}
+.bagTab:hover,.bagTab:focus-visible{color:#fff4d8;border-color:#e0b26099;filter:none;background:linear-gradient(180deg,#243b66dd,#162544ee)}
+.bagTab.active{
+ color:#2b190d;font-weight:800;text-shadow:0 1px 0 #fff4cc88;
+ background:linear-gradient(180deg,#f5d488,#d99d47);
+ border-color:#ffe7a6;box-shadow:0 2px 10px #e3a74844
+}
+.bagTab .tabCnt{font-size:.78em;opacity:.85;margin-left:.25em}
+.bagItem{display:flex;align-items:center;gap:.55em;padding:.45em .6em}
+.bagItemIcon{
+ flex:0 0 2.7em;width:2.7em;height:2.7em;border-radius:50%;
+ background:radial-gradient(circle at 50% 40%,#354f7a99,#13203ae8);
+ border:1.5px solid #d8ab5b99;display:flex;align-items:center;justify-content:center;
+ box-shadow:inset 0 0 8px #070d1ecc
+}
+.bagItemIcon img{width:80%;height:80%;object-fit:contain;image-rendering:pixelated}
+.bagItemTxt{min-width:0;flex:1}
+.bagItemTxt b{display:block;font-size:.88em;line-height:1.25}
+.bagItemTxt small{font-size:.72em;line-height:1.35;color:#c0d3e4}
+.bagMem{margin:.35em 0 0;font-size:.82em;line-height:1.65;color:#e8dfc9}
+.bagMem div{padding:.12em 0}
+.outfitWrap{display:flex;gap:1.1em;align-items:center;padding:.35em .25em}
+.outfitPreview{
+ flex:0 0 34%;display:flex;flex-direction:column;align-items:center;gap:.35em;
+ background:radial-gradient(circle at 50% 42%,#3a558299 0%,#182745dd 62%,#0e172cf5 100%);
+ border:1.5px solid #deb162cc;border-radius:.75em;padding:.7em .5em;
+ box-shadow:inset 0 0 18px #060d1ecc
+}
+.outfitPreview canvas{width:6.2em;height:6.2em;image-rendering:pixelated;filter:drop-shadow(0 4px 8px #040814cc)}
+.outfitPreview small{color:#ffe6ad;letter-spacing:.08em;font-size:.78em}
+.outfitControls{flex:1;display:flex;flex-direction:column;gap:.68em;min-width:0}
+.outfitRow{display:flex;align-items:center;gap:.48em;flex-wrap:wrap}
+.outfitRow>label{flex:0 0 3.2em;font-size:.82em;color:#f5d182;letter-spacing:.06em;font-weight:700}
+.outfitRow button{font-size:.76em;padding:.06em .4em;border-width:.4em .7em;border-image-width:.42em .78em}
+.swatch{
+ width:1.8em;height:1.8em;padding:0;border-radius:50%;cursor:pointer;
+ border:2px solid #8ea3bc88;border-image:none;filter:none;box-shadow:0 2px 6px #040814aa;
+ transition:transform .12s ease,border-color .15s ease,box-shadow .15s ease
+}
+.swatch:hover{transform:scale(1.1);border-color:#ffe7a6;filter:none}
+.swatch.active{border:2.5px solid #fff0b8;box-shadow:0 0 10px #ffd87aaa,0 2px 6px #040814cc;transform:scale(1.08)}
 .glass,.loaf{display:inline-flex;vertical-align:middle;gap:2px;height:1.85em}
 .glass{width:2.7em;border:2px solid #abcfe0;border-top-width:1px;border-radius:0 0 .35em .35em;align-items:end;overflow:hidden}
 .glass i{background:linear-gradient(#ffdf77,#e48630);width:100%}
@@ -330,6 +380,8 @@ p{margin:.48em 0}
  .besLayout{flex-direction:column;gap:.55em}
  .besLeft{width:56%;flex:none;align-self:center}
  .besBtns{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:.42em}
+ .outfitWrap{flex-direction:column;gap:.7em}
+ .outfitPreview{width:52%;flex:none}
 }
 #modal.voyage{background:transparent;display:block}
 .chapter{position:absolute;top:9%;left:5%;background:#0d1938e6;color:#fff3d6;padding:.8em 1.4em;border-left:3px solid #ffc86d;max-width:74%;font-size:clamp(9px,1.5cqw,23px)}
@@ -669,6 +721,18 @@ function drawGroundedSprite(img,sx,footY,breathY,splitY=46){
  c.drawImage(img,sx,splitY,64,64-splitY,-32,-footY+splitY,64,64-splitY);
  c.drawImage(img,sx,0,64,splitY+2,-32,-footY+breathY,64,splitY+2)
 }
+function drawWalkingNpc(img,footY,phase,splitY=49){
+ // Alternating 2-leg pixel stride + soft upper-body walk bob so NPCs step naturally instead of gliding!
+ const stride=Math.round(Math.sin(phase)*2.2);
+ const liftL=Math.max(0,Math.sin(phase))*2.2;
+ const liftR=Math.max(0,-Math.sin(phase))*2.2;
+ const bodyBob=-Math.abs(Math.sin(phase))*2.4;
+ // Left & right boot halves alternate forward/back + lift
+ c.drawImage(img,0,splitY,32,64-splitY,-32+stride,round(-footY+splitY-liftL),32,64-splitY);
+ c.drawImage(img,32,splitY,32,64-splitY,-stride,round(-footY+splitY-liftR),32,64-splitY);
+ // Upper body bobs smoothly with each footstep (2px overlap prevents horizontal seam gap!)
+ c.drawImage(img,0,0,64,splitY+2,-32,round(-footY+bodyBob),64,splitY+2)
+}
 function person(id,x,y,face=1,walking=0,back=false,scale=1,custom,dir,holding=false,pose=null){
  let cid=c.canvas.id;
  // 1. Unique local ComfyUI NPC sprite path (every single Episode 1 NPC has their own bespoke character art!)
@@ -677,16 +741,22 @@ function person(id,x,y,face=1,walking=0,back=false,scale=1,custom,dir,holding=fa
   let sc=cid==='photo'?scale*.66:(scale===1?.86:scale*.83);
   let nat=npcNaturalFace[id]||1;
   let flip=(face||1)*nat;
-  let breath=(!walking&&cid==='world')?(Math.sin(time*2.3+x*.07)>.35?-1:0):0;
+  let isWalk=walking>0&&cid==='world';
+  let phase=walking*1.12;
+  let breath=(!isWalk&&cid==='world')?(Math.sin(time*2.3+x*.07)>.35?-1:0):0;
+  let sway=isWalk?Math.sin(phase)*0.055*flip:0;
+  let lift=isWalk?Math.abs(Math.sin(phase)):0;
   let warm=charWarmth(x,y);
   at(x,y,()=>{
-   if(cid==='world')shadow(0,0,10,3);
+   if(cid==='world')shadow(0,0,10-lift*1.6,3-lift*0.35);
    if(warm>.12)softPool(0,-22,22,26,'#ffba59',warm*.16);
    c.save();
    c.imageSmoothingEnabled=false;
+   if(sway)c.rotate(sway);
    c.scale(flip*sc,sc);
-   if(window.hoveredId===id&&cid==='world')drawBlueGlow(npcImg,0,64,64,-32,-60+breath,'npc_'+id,22,28);
-   drawGroundedSprite(npcImg,0,60,breath,46);
+   if(window.hoveredId===id&&cid==='world')drawBlueGlow(npcImg,0,64,64,-32,-60+(isWalk?round(-lift*2.4):breath),'npc_'+id,22,28);
+   if(isWalk)drawWalkingNpc(npcImg,60,phase,49);
+   else drawGroundedSprite(npcImg,0,60,breath,46);
    // Preserve banquet group photo Easter eggs (Lia blinking, Ino cheek sauce)
    if(cid==='photo'&&id==='lia'){box(-6,-44,12,3,'#f6c9a5');box(-5,-43,4,1,ink);box(1,-43,4,1,ink)}
    if(cid==='photo'&&id==='ino'){box(4,-37,2,2,'#96392a')}
@@ -1393,7 +1463,7 @@ function present(o){
 }
 function actor(x,y){return {x,y,face:1,back:false,dir:'SE',m:0}}
 function place(n,x,y){save.n=n;if(n===2)save.seenYard=true;if(n===3)save.seenHall=true;sitting=null;floorSit=null;besAct=null;bubbles=[];npcPos={};benchVisit=null;castUntil=0;hoveredId=window.hoveredId=null;player=actor(x,y);cat=actor(x-24,y+4);if(!walk(n,cat.x,cat.y))cat=actor(x,y);steps=[];trail=[];routeTo=null;near=null;scene=scenes[n].map(([id,name,x,y])=>({id,name,x,y}));window.castFx?.('clearAll');window.castFx?.('portal',x,y);persist();hud()}
-function move(a,dx,dy){if(dx)a.face=Math.sign(dx);a.back=dy<0&&Math.abs(dy)>Math.abs(dx)*.4;a.dir=dir8(dx,dy,a.dir);a.x+=dx;a.y+=dy;a.m=(a.m||.1)+Math.hypot(dx,dy)*.23;if(a===player&&Math.random()<(keys.shift?.5:.18))window.castFx?.('step',a.x,a.y)}
+function move(a,dx,dy){if(dx)a.face=Math.sign(dx);a.back=dy<0&&Math.abs(dy)>Math.abs(dx)*.4;a.dir=dir8(dx,dy,a.dir);a.x+=dx;a.y+=dy;a.m=(a.m||.1)+Math.hypot(dx,dy)*.23;if(Math.random()<(a===player?.18:.12))window.castFx?.('step',a.x,a.y)}
 function follow(a,queue,speed){if(!queue.length){a.m=0;return}
  while(speed>0&&queue.length){let b=queue[0],l=dist(a,b);if(l<.01){queue.shift();continue}let r=Math.min(speed/l,1);move(a,(b.x-a.x)*r,(b.y-a.y)*r);speed-=l;if(r===1)queue.shift()}}
 function updateBenchVisit(dt){
@@ -1437,7 +1507,8 @@ function updateBenchVisit(dt){
  }
 }
 function update(dt){
- let a=player,n=save.n,dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),v=dt*(keys.shift?140:88)
+ // Shift is quietly reserved for a future short forward dash (double-tap on mobile); single walk speed for now.
+ let a=player,n=save.n,dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),v=dt*88
  if(dx||dy){if(sitting)standUpFromBench();floorSit=null;besAct=null;steps=[];routeTo=null;let l=Math.hypot(dx,dy);dx*=v/l;dy*=v/l;if(!walk(n,a.x+dx,a.y))dx=0;if(!walk(n,a.x+dx,a.y+dy))dy=0;move(a,dx,dy)}
  else if(sitting){a.m=0;cat.m=0}
  else if(floorSit){
@@ -1645,7 +1716,7 @@ function showItemPopup(after=resume){
  const box=$('itemActs')
  box.append(
   btn('放進背包',()=>after(),true),
-  btn('打開背包',()=>journal(after)),
+  btn('打開背包',()=>journal(after,'items')),
   btn('讓 Bes 看看',()=>{
    after()
    addBubble(save.hold?'player':'bes','heart',1.9)
@@ -1762,10 +1833,10 @@ function title(){
 function start(){
  save={n:0,name:'',g:0,h:1,s:0,items:{},tags:false,potential:0,practice:{},mp:10,shown:0,mem:[],food:{},pet:0,seenQuests:{}}
  place(0,224,296)
- sailScene(false,()=>say(['你搭上了前往星穹魔法學院的渡船。這是你入學的第一天，船已經開了快兩個小時。你趴在欄杆邊，望著湖面。遠處的山上，好幾扇窗戶亮了起來。','我｜還有多久才會到啊……','Bes｜喵。','腳邊的短腿貓打了個哈欠，把下巴擱在你的鞋面上。牠倒是睡得很飽。','一陣風把外套口袋裡的入學信吹了出去。幸好，信掉在甲板上。'],()=>panel('在船上走走','<p>點地面移動，點人物或物件會自動走近。需要指引時，按右下角魔杖圖示（或 M）會短暫喚出星光方向。</p><p>鍵盤可用 WASD 或方向鍵走動，Shift 跑步，E 互動，空白鍵繼續對話。B 找 Bes，J 開背包。</p><small>進度會存到目前的瀏覽器。背包裡可以隨時查閱物品與委託。</small>',[['去撿信',resume,true]])))
+ sailScene(false,()=>say(['你搭上了前往星穹魔法學院的渡船。這是你入學的第一天，船已經開了快兩個小時。你趴在欄杆邊，望著湖面。遠處的山上，好幾扇窗戶亮了起來。','我｜還有多久才會到啊……','Bes｜喵。','腳邊的短腿貓打了個哈欠，把下巴擱在你的鞋面上。牠倒是睡得很飽。','一陣風把外套口袋裡的入學信吹了出去。幸好，信掉在甲板上。'],()=>panel('在船上走走','<p>點地面移動，點人物或物件會自動走近。需要指引時，按右下角魔杖圖示（或 M）會短暫喚出星光方向。</p><p>鍵盤可用 WASD 或方向鍵走動，E 互動，空白鍵繼續對話。B 找 Bes，J 開背包。</p><small>進度會存到目前的瀏覽器。背包裡可以隨時查閱任務、物品與服裝。</small>',[['去撿信',resume,true]])))
 }
 function options(){
- modal('menu','<div class="panel menuPopup"><button class="closeX" aria-label="關閉" onclick="resume()">×</button><h2>旅途選單</h2><div class="hr"></div><div class="menuList" id="menuActs"></div><small>WASD / 方向鍵移動 · Shift 跑 · E 互動<br>M 施法 · B 找 Bes · J 背包 · Esc 返回<br>'+(storeOK?'已開啟本機自動存檔。':'本機儲存已停用，僅暫存進度。')+'</small></div>',resume)
+ modal('menu','<div class="panel menuPopup"><button class="closeX" aria-label="關閉" onclick="resume()">×</button><h2>旅途選單</h2><div class="hr"></div><div class="menuList" id="menuActs"></div><small>WASD / 方向鍵移動 · E 互動<br>M 施法 · B 找 Bes · J 背包 · Esc 返回<br>'+(storeOK?'已開啟本機自動存檔。':'本機儲存已停用，僅暫存進度。')+'</small></div>',resume)
  const list=$('menuActs')
  const entries=[
   [save.tags?'僅滑鼠移過顯示名稱':'顯示所有物件名稱',()=>{save.tags=!save.tags;resume()}],
@@ -1787,9 +1858,60 @@ function questSeen(k){
   cup:!!save.speech||!!save.food?.drink,photo:!!save.speech||!!save.done
  }[k]||false
 }
-function journal(back=resume){
- let quests=[['letter','找回入學信'],['ticket','搭船入學'],['cookie','協助伊諾平衡推車'],['pin','補登記 Bes'],['twig','收集第一份材料'],['stone','幫洛恩拿回木魚'],['bread','拜訪廚房'],['nap','在壁爐陪 Bes 休息'],['wrap','和伊諾聊聊路燈'],['seat','認識莉亞'],['crumb','分享麵包'],['cup','分蘋果汁'],['photo','參加迎新晚宴']]
- panel('我的背包　·　九月一日','<p><em>'+goal()[1]+'</em></p><div class="grid">'+quests.map(([k,v])=>save.items[k]?'<small>✦ '+v+'</small>':questSeen(k)?'<small>◇ '+v+'</small>':'<small class="unseen">◇ ???</small>').join('')+'</div><div class="hr"></div><h3>口袋和回憶</h3><div class="grid">'+Object.entries(save.items).map(([k,[n,d,l]])=>'<div class="entry"><b>'+n+'</b><small>'+l+' · '+d+'</small></div>').join('')+'</div><p>'+save.mem.map(esc).join('<br>')+'</p>',[...(save.done?[['重看合照',()=>photo(false)]]:[]),['回到旅程',back,true]],back)
+function journal(back=resume,tab='quests'){
+ const quests=[['letter','找回入學信'],['ticket','搭船入學'],['cookie','協助伊諾平衡推車'],['pin','補登記 Bes'],['twig','收集第一份材料'],['stone','幫洛恩拿回木魚'],['bread','拜訪廚房'],['nap','在壁爐陪 Bes 休息'],['wrap','和伊諾聊聊路燈'],['seat','認識莉亞'],['crumb','分享麵包'],['cup','分蘋果汁'],['photo','參加迎新晚宴']];
+ const items=Object.entries(save.items);
+ const doneCnt=quests.filter(([k])=>save.items[k]).length;
+ const tabs=[
+  ['quests','任務',doneCnt+'/'+quests.length],
+  ['items','口袋和回憶',items.length],
+  ['outfit','服裝','']
+ ];
+ let body='<div class="bagTabs" role="tablist">'+
+  tabs.map(([id,label,cnt])=>'<button class="bagTab'+(tab===id?' active':'')+'" role="tab" aria-selected="'+(tab===id)+'" data-tab="'+id+'">'+label+(cnt!==''?'<span class="tabCnt">'+cnt+'</span>':'')+'</button>').join('')+
+ '</div>';
+ if(tab==='quests'){
+  body+='<p><em>✦ '+goal()[1]+'</em></p>'+
+   '<div class="grid">'+quests.map(([k,v])=>save.items[k]?'<small>✦ '+v+'</small>':questSeen(k)?'<small>◇ '+v+'</small>':'<small class="unseen">◇ ???</small>').join('')+'</div>';
+ }else if(tab==='items'){
+  if(items.length){
+   body+='<div class="grid">'+items.map(([k,[n,d,l]])=>{
+    const src=(imgs['item_'+k]&&imgs['item_'+k].src)||('assets/item_'+k+'.png');
+    return '<div class="entry bagItem"><div class="bagItemIcon"><img src="'+src+'" alt="'+esc(n)+'"></div><div class="bagItemTxt"><b>'+esc(n)+'</b><small>'+esc(l)+' · '+esc(d)+'</small></div></div>';
+   }).join('')+'</div>';
+  }else{
+   body+='<p><small>口袋裡暫時還是空的。去甲板或學院裡探索看看吧。</small></p>';
+  }
+  if(save.mem.length){
+   body+='<div class="hr"></div><h3>回憶</h3><div class="bagMem">'+save.mem.map(m=>'<div>✧ '+esc(m)+'</div>').join('')+'</div>';
+  }
+ }else{
+  body+='<div class="outfitWrap">'+
+   '<div class="outfitPreview"><canvas id="bagPortrait" width="76" height="76"></canvas><small>'+esc(save.name||'新生旅人')+'</small></div>'+
+   '<div class="outfitControls">'+
+    '<div class="outfitRow"><label>身形</label>'+
+     '<button data-g="0" class="'+(save.g?'':'main')+'">男角</button>'+
+     '<button data-g="1" class="'+(save.g?'main':'')+'">女角</button>'+
+    '</div>'+
+    '<div class="outfitRow"><label>髮色</label>'+
+     hair.map((pal,i)=>'<button class="swatch'+(save.h===i?' active':'')+'" data-h="'+i+'" aria-label="髮色 '+(i+1)+'" style="background:linear-gradient(145deg,'+pal[2]+','+pal[1]+' 55%,'+pal[0]+')"></button>').join('')+
+    '</div>'+
+    '<div class="outfitRow"><label>膚色</label>'+
+     skins.map((col,i)=>'<button class="swatch'+(save.s===i?' active':'')+'" data-s="'+i+'" aria-label="膚色 '+(i+1)+'" style="background:'+col+'"></button>').join('')+
+    '</div>'+
+    '<small>外觀會即時套用並自動存檔，不影響能力或劇情。</small>'+
+   '</div>'+
+  '</div>';
+ }
+ panel('我的背包　·　九月一日',body,[...(save.done?[['重看合照',()=>photo(false)]]:[]),['回到旅程',back,true]],back);
+ M.querySelectorAll('.bagTab').forEach(b=>b.onclick=()=>{tone(540,.08,.014);journal(back,b.dataset.tab)});
+ if(tab==='outfit'){
+  const drawP=()=>{c=$('bagPortrait').getContext('2d');c.clearRect(0,0,76,76);person('me',38,67,1,0,false,1.45,[save.g,save.h,save.s,'#286382']);c=ctx};
+  drawP();
+  M.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{save.g=+b.dataset.g;persist();tone(560,.09,.015);journal(back,'outfit')});
+  M.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{save.h=+b.dataset.h;persist();tone(560,.09,.015);journal(back,'outfit')});
+  M.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{save.s=+b.dataset.s;persist();tone(560,.09,.015);journal(back,'outfit')});
+ }
 }
 function companion(){
  const holdLabel=save.hold?'放牠下來':'抱起來'
