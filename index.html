@@ -778,6 +778,11 @@ function person(id,x,y,face=1,walking=0,back=false,scale=1,custom,dir,holding=fa
  let sheet=getRecoloredSheet(sheetKey,h,s,coat,scarf);
  if(sheet){
   let sc=cid==='portrait'?.88:cid==='photo'?scale*.66:(scale===1?.86:scale*.83);
+  // Match hero's silhouette slimmer & taller to Elin-style NPCs (~3.2 heads, sleek width, feet grounded at y=0)
+  let scX=id==='me'?sc*0.84:sc;
+  let scY=id==='me'?sc*1.08:sc;
+  let invX=id==='me'?1/0.84:1;
+  let invY=id==='me'?1/1.08:1;
   let isStrip=(sheet.width>64);
   let frame=isStrip?(walking?(Math.floor(walking*1.45)%8):0):0;
   let sx=frame*64;
@@ -786,13 +791,13 @@ function person(id,x,y,face=1,walking=0,back=false,scale=1,custom,dir,holding=fa
   let hb=walking?([0,1,0,-1,0,1,0,-1][frame]):breath;
   let warm=charWarmth(x,y);
   at(x,y,()=>{
-   if(cid==='world'&&pose!=='sit')shadow(0,0,pose==='floorSit'?12:10,pose==='floorSit'?4:3);
+   if(cid==='world'&&pose!=='sit')shadow(0,0,pose==='floorSit'?11:(id==='me'?9:10),pose==='floorSit'?4:3);
    if(warm>.12)softPool(0,-22,22,26,'#ffba59',warm*.18);
    c.save();
    c.imageSmoothingEnabled=false;
-   c.scale(flip*sc,sc);
+   c.scale(flip*scX,scY);
    if(pose==='pet')c.translate(0,2);
-   if(holding&&!isSitting)drawHeldBes(d,flip,hb,coat,skins[s],false);
+   if(holding&&!isSitting){c.save();c.scale(invX,invY);drawHeldBes(d,flip,hb,coat,skins[s],false);c.restore()}
    drawGroundedSprite(sheet,sx,isSitting?56:60,breath,isSitting?42:46);
    if(pose==='pet'){
     let reach=round(Math.sin(time*6.5)*2);
@@ -811,9 +816,9 @@ function person(id,x,y,face=1,walking=0,back=false,scale=1,custom,dir,holding=fa
    if(id==='me'&&save?.badge&&!pose&&!(d==='N'||d==='NE'||d==='NW'))star(5,-31+breath,1,gold);
    if(holding&&isSitting){
     let sp=imgs.sp_bes_hold;
-    if(sp&&sp.naturalWidth){c.save();c.translate(4,-14+breath);c.scale(.72,.72);c.drawImage(sp,0,0,64,64,-32,-46,64,64);c.restore()}
+    if(sp&&sp.naturalWidth){c.save();c.translate(4,-14+breath);c.scale(invX*.72,invY*.72);c.drawImage(sp,0,0,64,64,-32,-46,64,64);c.restore()}
    }else if(holding){
-    drawHeldBes(d,flip,hb,coat,skins[s],true);
+    c.save();c.scale(invX,invY);drawHeldBes(d,flip,hb,coat,skins[s],true);c.restore()
    }
    c.restore()
   },1,1);
