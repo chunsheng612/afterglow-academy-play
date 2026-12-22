@@ -348,10 +348,54 @@ p{margin:.48em 0}
  flex:0 0 34%;display:flex;flex-direction:column;align-items:center;gap:.35em;
  background:radial-gradient(circle at 50% 42%,#3a558299 0%,#182745dd 62%,#0e172cf5 100%);
  border:1.5px solid #deb162cc;border-radius:.75em;padding:.7em .5em;
- box-shadow:inset 0 0 18px #060d1ecc
+ box-shadow:inset 0 0 18px #060d1ecc;position:relative;overflow:hidden
 }
-.outfitPreview canvas{width:6.2em;height:6.2em;image-rendering:pixelated;filter:drop-shadow(0 4px 8px #040814cc)}
-.outfitPreview small{color:#ffe6ad;letter-spacing:.08em;font-size:.78em}
+.aboutAvatarRing{
+ position:relative;display:grid;place-items:center;width:5.4em;height:5.4em;border-radius:50%;
+ background:radial-gradient(circle at 50% 45%,#36518088,#14213ce8 70%);
+ border:1.5px solid #e6ba66aa;box-shadow:0 0 16px #ffd47033
+}
+.aboutAvatarRing::before{
+ content:"";position:absolute;inset:-6px;border-radius:50%;pointer-events:none;
+ border:1.5px dashed #ffe09666;animation:bootSpin 14s linear infinite
+}
+.outfitPreview canvas{width:4.8em;height:4.8em;image-rendering:pixelated;filter:drop-shadow(0 4px 8px #040814cc);position:relative;z-index:1}
+.outfitPreview small{color:#ffe6ad;letter-spacing:.08em;font-size:.78em;position:relative;z-index:1}
+.aboutMeta{display:flex;gap:.35em;flex-wrap:wrap;justify-content:center;font-size:.66em;color:#cfe2f2;position:relative;z-index:1}
+.aboutMeta span{background:#0c172ec9;border:1px solid #d4a65a55;border-radius:99px;padding:.08em .5em}
+.aboutSecTitle{font-size:.82em;color:#ffe29b;letter-spacing:.1em;margin:.6em 0 .35em;display:flex;align-items:center;gap:.38em}
+.aboutSecTitle::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#e5b56266,transparent)}
+.affGrid{display:grid;grid-template-columns:1fr 1fr;gap:.44em}
+.affCard{
+ display:flex;align-items:center;gap:.5em;padding:.4em .54em;border-radius:.5em;
+ background:linear-gradient(165deg,#1d2e50e0,#121e38ec);
+ border:1px solid #a9865055;box-shadow:inset 0 1px 0 #ffe6ad1f
+}
+.affCard.locked{opacity:.68}
+.affAvatar{
+ flex:0 0 2.5em;width:2.5em;height:2.5em;border-radius:50%;overflow:hidden;
+ display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(circle at 50% 42%,#364f7c88,#111d36f0);
+ border:1.5px solid #d4a65a88;box-shadow:inset 0 0 8px #070d1ecc
+}
+.affAvatar img{width:88%;height:88%;object-fit:contain;image-rendering:pixelated}
+.affBody{flex:1;min-width:0;display:flex;flex-direction:column;gap:.14em}
+.affTop{display:flex;align-items:baseline;justify-content:space-between;gap:.35em}
+.affTop b{font-size:.8em;color:#fff0cc;white-space:nowrap}
+.affTop em{font-size:.62em;color:#ffd57e;letter-spacing:.04em;white-space:nowrap}
+.affBar{height:6px;border-radius:99px;overflow:hidden;background:#0a1224e0;border:1px solid #c99e5744}
+.affFill{
+ height:100%;border-radius:99px;
+ background:linear-gradient(90deg,#d88e3b,#ffd978,#fff2c0,#7ae4ff);
+ background-size:200% 100%;
+ animation:affGrow .65s cubic-bezier(.22,1,.36,1) backwards,bootShine 2.6s linear infinite
+}
+.affFill.bes{background:linear-gradient(90deg,#eb8fa8,#ffd08a,#fff4cf);background-size:200% 100%}
+@keyframes affGrow{from{transform:scaleX(0);transform-origin:left}to{transform:scaleX(1);transform-origin:left}}
+.affNote{font-size:.6em;color:#b8cfe3;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(orientation:portrait){
+ .affGrid{grid-template-columns:1fr}
+}
 .outfitControls{flex:1;display:flex;flex-direction:column;gap:.68em;min-width:0}
 .outfitRow{display:flex;align-items:center;gap:.48em;flex-wrap:wrap}
 .outfitRow>label{flex:0 0 3.2em;font-size:.82em;color:#f5d182;letter-spacing:.06em;font-weight:700}
@@ -1346,8 +1390,13 @@ window.castFx=function(type,x,y,tx,ty){
   return
  }
  if(type==='burst'){
-  fxList.push({type:'burst',x,y,t:0,dur:1.35});
-  for(let i=0;i<24;i++){let a=i*PI/12,sp=18+Math.random()*28;sparks.push({x:x+Math.cos(a)*6,y:y-18+Math.sin(a)*6,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.6-14,life:.95,max:.95,col:i%2?'#ffe48f':'#84e4ff',sz:i%3?1:2})}
+  fxList.push({type:'burst',x,y,t:0,dur:1.55});
+  for(let i=0;i<28;i++){let a=i*PI/14,sp=20+Math.random()*30;sparks.push({x:x+Math.cos(a)*8,y:y-16+Math.sin(a)*6,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.55-18,life:1.05,max:1.05,col:i%3===0?'#fff4c2':i%2?'#ffe48f':'#84e4ff',sz:i%3?1:2})}
+  return
+ }
+ if(type==='charm'){
+  fxList.push({type:'charm',x,y,t:0,dur:1.15});
+  for(let i=0;i<14;i++){let a=i*PI/7,sp=10+Math.random()*16;sparks.push({x:x+Math.cos(a)*8,y:y-10,vx:Math.cos(a)*sp*.7,vy:-16-Math.random()*22,life:.85,max:.85,col:i%2?'#ffe28a':'#ffb3d0',sz:i%3?1:2})}
   return
  }
  if(type==='clearGuide'){for(let i=fxList.length-1;i>=0;i--)if(fxList[i].type==='guide'||fxList[i].type==='wisp')fxList.splice(i,1);return}
@@ -1419,7 +1468,33 @@ window.drawMagicBack=function(n,dt=0,stepsArr=[],guiding=false){
   let p=fx.t/fx.dur,ease=1-Math.pow(1-p,3);
   if(fx.type==='click')drawFxSprite('fx_rune_circle',fx.x,fx.y,.10+ease*.16,p*1.6,(1-p)*.45,.44,true);
   if(fx.type==='portal')drawFxSprite('fx_portal_glow',fx.x,fx.y,.16+ease*.24,p*1.8,(1-p)*.52,.44,true);
-  if(fx.type==='burst')drawFxSprite('fx_rune_circle',fx.x,fx.y,.14+ease*.22,p*1.4,(1-p)*.58,.42,true);
+  if(fx.type==='burst'){
+   drawFxSprite('fx_rune_circle',fx.x,fx.y,.16+ease*.34,p*1.9,(1-p)*.72,.42,true);
+   drawFxSprite('fx_portal_glow',fx.x,fx.y,.12+ease*.28,-p*1.5,(1-p)*.58,.44,true);
+   // Expanding dual arcane shockwave rings & swirling starlight spiral
+   c.save();
+   c.globalCompositeOperation='lighter';
+   c.strokeStyle='#9beeff';c.lineWidth=1.8;c.globalAlpha=(1-p)*.75;
+   c.beginPath();c.ellipse(round(fx.x),round(fx.y),10+ease*56,4+ease*23,0,0,PI*2);c.stroke();
+   c.strokeStyle='#ffe48f';c.lineWidth=1.2;c.globalAlpha=(1-p)*.65;
+   c.beginPath();c.ellipse(round(fx.x),round(fx.y),6+ease*38,2+ease*16,0,0,PI*2);c.stroke();
+   for(let i=0;i<6;i++){
+    const a=p*PI*2.4+i*PI/3,rad=12+ease*18,sy=fx.y-4-p*42-i*2;
+    c.globalAlpha=(1-p)*.92;
+    star(round(fx.x+Math.cos(a)*rad),round(sy+Math.sin(a)*rad*.38),i%2?1:2,i%2?'#fff6c8':'#8ce6ff');
+   }
+   c.restore()
+  }
+  if(fx.type==='charm'){
+   drawFxSprite('fx_portal_glow',fx.x,fx.y-4,.10+ease*.16,p*1.2,(1-p)*.46,.42,true);
+   c.save();c.globalCompositeOperation='lighter';
+   for(let i=0;i<5;i++){
+    const a=p*PI*2+i*PI*.4,rad=9+ease*10,sy=fx.y-10-p*28;
+    c.globalAlpha=(1-p)*.88;
+    star(round(fx.x+Math.cos(a)*rad),round(sy+Math.sin(a)*rad*.35),i%2?0:1,i%2?'#ffc6da':'#ffe696');
+   }
+   c.restore()
+  }
   if(fx.type==='guide'){
    // Short-lived dotted floor guide line (shown ONLY when cast target is out of frame!)
    let alpha=p<.18?(p/.18):(p>.62?(1-(p-.62)/.38):1);
@@ -3234,7 +3309,30 @@ function questSeen(k){
   cup:!!save.speech||!!save.food?.drink,photo:!!save.speech||!!save.done
  }[k]||false
 }
+function getAffinity(){
+ const pet=save.pet||0,m=save.morning||{},w=save.west||{},fd=save.food||{},it=save.items||{}
+ const hasMem=t=>Array.isArray(save.mem)&&save.mem.some(x=>x.includes(t))
+ const clamp=v=>Math.max(0,Math.min(5,v))
+ const tier=(v,isBes=false)=>v<=0?'尚未認識':isBes?(v>=5?'離不開你':v>=3?'呼嚕黏人':'陪在腳邊'):v>=5?'摯友':v>=4?'信賴':v>=2.5?'漸熟':'初識'
+ const bes=clamp((pet>0?2:1)+Math.min(2,pet*0.6)+(save.hold?0.5:0)+(it.nap?0.8:0)+(it.pin?0.5:0))
+ const ino=clamp((save.met?1:0)+(it.cookie?1:0)+(it.wrap?0.7:0)+(fd.bread?0.5:0)+(fd.drink?0.5:0)+(m.met?0.5:0)+(w.window?0.4:0)+(w.choice==='ino'?0.9:0))
+ const lia=clamp((save.lia?1:0)+(fd.chat?0.8:0)+(it.photo?0.9:0)+(m.aligned?0.8:0)+(m.solved?0.8:0)+(w.complete?0.7:0))
+ const ron=clamp((save.ron||it.stone?1.5:0)+(it.stone?2:0)+(hasMem('洛恩')?1:0))
+ const chef=clamp((it.bread?2:0)+(m.cook?1.2:0)+(m.breakfast?1.2:0))
+ const elin=clamp((save.badge?2.2:0)+(it.pin?1.6:0))
+ const warden=clamp((w.met?1.2:0)+(w.log?0.8:0)+(w.balanced?0.8:0)+(w.flow?0.8:0)+(w.complete?1:0)+(w.choice==='write'?0.6:0))
+ return [
+  {id:'bes',name:'Bes',val:bes,bes:true,img:(imgs.ui_icon_bes?.src||'assets/ui_icon_bes.png'),note:pet?`摸過 ${pet} 次${it.nap?' · 壁爐旁打盹過':''}`:'一路陪著你來到學院'},
+  {id:'ino',name:'伊諾',val:ino,img:(imgs.npc_ino?.src||'assets/npc_ino.png'),note:w.choice==='ino'?'謝謝你讓他先說出害怕':it.cookie?'一起推好沉重的行李車':save.met?'渡船上認識的新朋友':'尚未認識'},
+  {id:'lia',name:'莉亞',val:lia,img:(imgs.npc_lia?.src||'assets/npc_lia.png'),note:w.complete?'一起追查了西塔的巨響':m.aligned?'一起比對過星辰儀合照':save.lia?'在大廳朝你揮手的女孩':'尚未認識'},
+  {id:'ron',name:'洛恩',val:ron,img:(imgs.npc_ron?.src||'assets/npc_ron.png'),note:it.stone?'送你一顆家鄉溪水的藍石':save.ron?'噴泉邊的黑髮男孩':'尚未認識'},
+  {id:'chef',name:'柚婆',val:chef,img:(imgs.npc_chef?.src||'assets/npc_chef.png'),note:m.breakfast?'烤好熱騰騰的早餐麵包':it.bread?'把剛出爐的餐包交給你':'尚未認識'},
+  {id:'elin',name:'艾琳',val:elin,img:(imgs.npc_elin?.src||'assets/npc_elin.png'),note:save.badge?'替你別上一星入學徽章':'尚未認識'},
+  {id:'warden',name:'芮姨',val:warden,img:(imgs.npc_keeper?.src||imgs.npc_elin?.src||'assets/npc_elin.png'),note:w.complete?'記下了銅銷斷裂的經過':w.met?'西塔工房的管理員':'尚未認識'}
+ ].map(e=>({...e,label:tier(e.val,e.bes)}))
+}
 function journal(back=resume,tab='quests'){
+ if(tab==='outfit')tab='about'
  const quests=[['letter','找回入學信'],['ticket','搭船入學'],['cookie','協助伊諾平衡推車'],['pin','補登記 Bes'],['twig','收集第一份材料'],['stone','幫洛恩拿回木魚'],['bread','拜訪廚房'],['nap','在壁爐陪 Bes 休息'],['wrap','和伊諾聊聊路燈'],['seat','認識莉亞'],['crumb','分享麵包'],['cup','分蘋果汁'],['photo','參加迎新晚宴']];
  if(save.morning)quests.splice(0,quests.length,['trace','比對昨晚的星星'],['route','追查噴泉的來水'])
  if(save.west&&save.morning)quests.push(['brass','托住配重架'],['current','重現熄燈與復明'],['seal','和管理員核對經過'])
@@ -3243,7 +3341,7 @@ function journal(back=resume,tab='quests'){
  const tabs=[
   ['quests','任務',doneCnt+'/'+quests.length],
   ['items','口袋和回憶',items.length],
-  ['outfit','服裝','']
+  ['about','關於我','']
  ];
  let body='<div class="bagTabs" role="tablist">'+
   tabs.map(([id,label,cnt])=>'<button class="bagTab'+(tab===id?' active':'')+'" role="tab" aria-selected="'+(tab===id)+'" data-tab="'+id+'">'+label+(cnt!==''?'<span class="tabCnt">'+cnt+'</span>':'')+'</button>').join('')+
@@ -3264,8 +3362,10 @@ function journal(back=resume,tab='quests'){
    body+='<div class="hr"></div><h3>回憶</h3><div class="bagMem">'+save.mem.map(m=>'<div>✧ '+esc(m)+'</div>').join('')+'</div>';
   }
  }else{
+  const aff=getAffinity();
   body+='<div class="outfitWrap">'+
-   '<div class="outfitPreview"><canvas id="bagPortrait" width="76" height="76"></canvas><small>'+esc(save.name||'新生旅人')+'</small></div>'+
+   '<div class="outfitPreview"><div class="aboutAvatarRing"><canvas id="bagPortrait" width="76" height="76"></canvas></div><small>'+esc(save.name||'新生旅人')+'</small>'+
+   '<div class="aboutMeta"><span>✦ 魔力 '+(save.mp||10)+'</span><span>◇ 潛力 '+(save.potential||0)+'</span><span>▣ 任務 '+doneCnt+'/'+quests.length+'</span></div></div>'+
    '<div class="outfitControls">'+
     '<div class="outfitRow"><label>身形</label>'+
      '<button data-g="0" class="'+(save.g?'':'main')+'">男角</button>'+
@@ -3279,19 +3379,21 @@ function journal(back=resume,tab='quests'){
     '</div>'+
     '<small>外觀會即時套用並自動存檔，不影響能力或劇情。</small>'+
    '</div>'+
-  '</div>';
+  '</div>'+
+  '<div class="aboutSecTitle">✦ 夥伴友善度</div>'+
+  '<div class="affGrid">'+aff.map(a=>'<div class="affCard'+(a.val<=0?' locked':'')+'"><div class="affAvatar"><img src="'+a.img+'" alt="'+esc(a.name)+'"></div><div class="affBody"><div class="affTop"><b>'+esc(a.name)+'</b><em>'+a.label+'</em></div><div class="affBar"><div class="affFill'+(a.bes?' bes':'')+'" style="width:'+Math.round(a.val/5*100)+'%"></div></div><div class="affNote">'+esc(a.note)+'</div></div></div>').join('')+'</div>';
  }
  panel(save.morning?'我的背包　·　九月二日':'我的背包　·　九月一日',body,[...(save.done?[['重看合照',()=>photo(false)]]:[]),['回到旅程',back,true]],back);
- M.querySelectorAll('.bagTab').forEach(b=>b.onclick=()=>{tone(540,.08,.014);journal(back,b.dataset.tab)});
+ M.querySelectorAll('.bagTab').forEach(b=>b.onclick=()=>{tone(540,.08,.014);if(b.dataset.tab==='about')tone(784,.16,.012,.05);journal(back,b.dataset.tab)});
  if(tab==='items'){
   M.querySelectorAll('.bagItem').forEach(b=>b.onclick=()=>{tone(580,.1,.016);inspectItem(b.dataset.item,()=>journal(back,'items'))});
  }
- if(tab==='outfit'){
+ if(tab==='about'){
   const drawP=()=>{c=$('bagPortrait').getContext('2d');c.clearRect(0,0,76,76);person('me',38,67,1,0,false,1.45,[save.g,save.h,save.s,'#286382']);c=ctx};
   drawP();
-  M.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{save.g=+b.dataset.g;persist();tone(560,.09,.015);journal(back,'outfit')});
-  M.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{save.h=+b.dataset.h;persist();tone(560,.09,.015);journal(back,'outfit')});
-  M.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{save.s=+b.dataset.s;persist();tone(560,.09,.015);journal(back,'outfit')});
+  M.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{save.g=+b.dataset.g;persist();tone(560,.09,.015);journal(back,'about')});
+  M.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{save.h=+b.dataset.h;persist();tone(560,.09,.015);journal(back,'about')});
+  M.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{save.s=+b.dataset.s;persist();tone(560,.09,.015);journal(back,'about')});
  }
 }
 function companion(){
@@ -3310,6 +3412,7 @@ function companion(){
    }
    besAct={type:'pet',until:time+2.4,stage:0};
    addBubble('bes','heart',1.9);
+   window.castFx?.('charm',cat.x,cat.y);
    setTimeout(()=>addBubble('bes','note',1.7,4,-4),420);
    tone(587,.16,.025);tone(784,.22,.02,.12);
    toast(save.pet>2?'Bes 把臉往你掌心蹭了蹭。':'Bes 舒服地瞇起眼睛，發出呼嚕聲。')
@@ -3321,6 +3424,7 @@ function companion(){
    trail=[];floorSit=null;
    resume();
    addBubble(save.hold?'player':'bes',save.hold?'heart':'paw',1.8);
+   window.castFx?.('charm',save.hold?player.x:cat.x,save.hold?player.y:cat.y);
    tone(save.hold?494:392,.18,.025);
    toast(save.hold?'Bes 把下巴靠在你手臂上。':'Bes 輕輕跳下來，伸了個懶腰。')
   }},
