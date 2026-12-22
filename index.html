@@ -373,8 +373,10 @@ p{margin:.48em 0}
  body{align-content:center;width:100vw;overflow-x:hidden}
  #stage{container-type:normal;overflow:hidden;width:100vw}
  #rotate{display:block;text-align:center;color:#c4d5df;font-size:13px;margin-top:8px}
- #modal:not(:empty):not(.title){position:fixed;inset:0;width:100vw;z-index:5;padding:10px}
- #modal .panel{width:100%;max-width:100%;font-size:14px}
+ #modal:not(:empty):not(.title){position:fixed;inset:0;width:100vw;z-index:5;padding:16px}
+ #modal .panel{width:min(92vw,420px);max-width:92vw;font-size:14px}
+ #modal .panel.menuPopup{width:min(86vw,290px);max-width:86vw}
+ #modal .panel.itemPopup{width:min(88vw,330px);max-width:88vw}
  .dialog{font-size:13px;width:100%;max-width:420px;margin:0 auto}
  #hud,#labels{font-size:9px}
  #toast{font-size:11px}
@@ -386,9 +388,7 @@ p{margin:.48em 0}
  #labels .tag{font-size:7px}
  #wheel{width:8.2em;height:8.2em}
  #besWheelWrap{width:86vw;max-width:340px}
- .itemPopup{width:90%;max-width:340px}
  .itemBtns{flex-wrap:wrap}
- .menuPopup{width:88%;max-width:300px}
  .besLayout{flex-direction:column;gap:.55em}
  .besLeft{width:56%;flex:none;align-self:center}
  .besBtns{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:.42em}
@@ -434,7 +434,7 @@ p{margin:.48em 0}
 .album p{margin:2em 0 .8em;font-size:.9em;color:#f5ebd5}
 @media(orientation:portrait){
  #modal.menu:has(.album){overflow:auto;align-items:flex-start;background:#101d34}
- .album{font-size:14px;width:100%;padding:1.5em}
+ .album{font-size:14px;width:min(94vw,420px);margin:0 auto;padding:1.5em}
  #prints{flex-direction:column;align-items:center;gap:1.5em}
  #prints button{width:min(90%,18em)}
 }
