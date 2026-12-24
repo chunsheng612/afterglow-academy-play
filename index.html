@@ -5561,6 +5561,7 @@ function openWinter(ch){
   ;(save.snowEntries??={})[ch]=JSON.parse(JSON.stringify(base))
  }
  Object.assign(w,{ch,p:0,v:{},lines:null})
+ if(ch===17){w.p='deck';save.hold=false;place(19,256,289);return start17()}
  if(ch===16){w.p='hang';save.hold=false;place(18,201,285);return start16()}
  if(ch===15){w.p='arrival';save.hold=false;place(17,162,278);return start15()}
  if(ch===14){w.p='school';save.hold=false;place(16,140,279);return start14()}
@@ -5601,6 +5602,7 @@ function wTell(lines){
 }
 function winterResume(){
  const w=win()
+ if(active17())return restore17()
  if(active16())return restore16()
  if(active15())return restore15()
  if(active14())return restore14()
@@ -5632,7 +5634,7 @@ function winterAct(id){
  else toast(stage.hint)
 }
 function winterHit(x,y){
- if(active15()||active16())return scene.find(o=>Math.abs(x-o.x)<=o.rx&&Math.abs(y-o.y+20)<=o.ry)
+ if(active15()||active17()||active16())return scene.find(o=>Math.abs(x-o.x)<=o.rx&&Math.abs(y-o.y+20)<=o.ry)
  if(active13()||active14())return scene.slice().reverse().find(o=>Math.abs(x-o.x)<o.radius&&Math.abs(y-o.y+20)<30)
  if(active12())return hit12(x,y)
  return [...scene].reverse().find(o=>Math.abs(x-o.x)<(o.drop?31:24)&&y>=o.y-54&&y<=o.y+9)
@@ -5640,7 +5642,7 @@ function winterHit(x,y){
 function winterPress(e){
  const p=fallPoint(e),o=winterHit(p.x,p.y)
  if(wDrag)return true
- if((active13()||active14()||active15()||active16())&&stage.table&&!o)return true
+ if((active13()||active14()||active15()||active17()||active16())&&stage.table&&!o)return true
  if(active12()&&press12(e,p,o))return true
  if(o?.drop){
   steps=[];routeTo=null;W.setPointerCapture(e.pointerId)
@@ -5660,7 +5662,7 @@ W.addEventListener('pointerup',e=>{
  if(d.seq!==seq||mode!=='play'||!scene.includes(d.o))return
  const p=fallPoint(e)
  if(dist(d.from,p)<7)return winterAct(d.o.id)
- d.o.drop(round(p.x),round(p.y))
+ d.o.drop(round(p.x),round(p.y),d.from)
 })
 function carry(kind,name,x,y,tx,ty,ok,fail='再靠近一點，放到光圈裡。',radius=44){
  node(kind,name,x,y,null,(u,v)=>Math.hypot(u-tx,v-ty)<radius?ok():toast(fail))
@@ -5673,6 +5675,7 @@ function winterTick(dt){
 }
 function winterBackground(){
  window.ferryBobY=0
+ if(active17())return stage17()
  if(active16())return stage16()
  if(active15())return room15()
  if(active14())return background14()
@@ -5688,7 +5691,7 @@ function winterBackground(){
 }
 const wPeople={莉亞:'lia',伊諾:'ino',洛恩:'ron',棠梨:'girl',芮姨:'mender',阿榆:'keeper',索蘭:'warden',船員:'sail',鳴叔:'keeper',芙恩:'elin',搭檔:'pupil',晴硯:'tutor',木芩:'mender',柚婆:'chef',孩子:'pupil',家人:'tutor'}
 function wArt(o){
- if(active15()||active16())return
+ if(active15()||active17()||active16())return
  if(active14())return prop14(o)
  if(active13())return prop13(o)
  if(o.kind==='木魚')return object13('fish',o.x,o.y)
@@ -5733,6 +5736,7 @@ function wArt(o){
  c.restore()
 }
 function winterOverlay(){
+ if(active17())return overlay17()
  if(active16())return overlay16()
  if(active15())return overlay15()
  if(active14())return overlay14()
@@ -5831,11 +5835,7 @@ function buildChapter(){
  case 14:return build14(w)
  case 15:return build15(w)
  case 16:return build16(w)
- case 17:
-  intro('棠梨帶你們上船。船頭繫著'+(save.landing.waited?'你們一起等到最後才放下的小旗。':'伊諾那條洗得發白的手帕。'),'棠梨｜從這個彎看，兩盞燈疊在一起。船往左拐，就會把石灘當成入口。','她指著右邊的燈架。「你來挪，我喊停。先拉高，再去下一個彎看。」')
-  stage.paint=()=>{wArt({kind:'燈',x:320,y:202});wArt({kind:'船',x:120+Math.min(320,wClock*49),y:201});if(p>=2){for(let j=0;j<6;j++)box(319,109+j*13,10+j%2*14,3,ivory);kitty(438,213,-1,0,true)}}
-  if(p<2){hint(p?'第二彎，向右拉開兩盞燈':'第一彎，把活動燈往上拉');node('燈','活動燈',p?335:349,p?142:205,null,(x,y)=>p?x>420?beat(['船頭轉過第二個彎，兩盞燈之間終於露出一條水道。','棠梨｜記下來，這才是入口。現在下船，來看舊渡口的石尺。']):toast('繼續往右拉開。'):y<150?beat(['棠梨把船駛到下一個彎。「高低夠了。這裡看過去，左右還太近。」']):toast('把燈提到屋頂那麼高。'))}
-  else{hint('查看舊渡口的石尺');node('板','石尺',319,191,()=>wEnd(['你把兩晚的照片貼在石尺旁。每晚八點一到，水位就掉了兩格。最早的照片拍在洛恩挖溝前。','洛恩｜所以，把水溝填回去也沒用？','莉亞把捲起來的帳本慢慢攤平。「洛恩，你那把尺借我一下。我想把時間也畫上去。」'],'水位每晚固定下降，早於洛恩挖溝。'));chat('照','石貓',470,241,'門檻上蹲著一隻石貓，短腿，尾巴歪向一邊。','Bes 看了牠兩眼，挑了旁邊曬暖的石頭，往上一躺。')}break
+ case 17:return build17(w)
  default:lateChapter(w,p,v,f,intro,hint,sign,light)
  }
 }
@@ -5911,6 +5911,7 @@ function lateChapter(w,p,v,f,intro,hint,sign,light){
   if(p===2){
    hint('把筆遞給莉亞，等她同意再抄')
    node('莉亞','遞筆',373,223,()=>wEnd([f.ledger==='file'?'莉亞｜這一次我想自己進去。你等我出來，再拿副本，好嗎？':'莉亞｜你能站在我旁邊嗎？我怕自己又把話吞回去。','她劃掉十一，在旁邊補回十二，寫上日期和自己的名字。','莉亞｜現在可以抄了。記得把我的更正也抄上去。'],'少的一格去了北林保溫泵。莉亞更正了副本。',{together:f.ledger!=='file'}))
+   node('照','八點的對照相片',177,218,photos17)
   }break
  case 22:
   intro('木芩在花房門口等你，袖口捲得很高。','木芩｜當年是我把村渠封上的。人家跟我說七天，七天以後，我把閥柄藏了起來。','洛恩｜你明明知道我們那邊越來越乾。','木芩｜嗯。我一直怕有人問我這句話。來，在第三排。看哪盆底下還有水。')
@@ -7061,6 +7062,7 @@ function play13(){
  film13=null
  if(r.i>=r.lines.length){
   delete v.story;cam13=null
+  if(active17())return finish17(r.to)
   if(active16())return finish16(r.to)
   if(active15())return finish15(r.to)
   if(active14())return finishBeat14(r.to)
@@ -7074,7 +7076,7 @@ function play13(){
   return go13(r.to)
  }
  const line=r.lines[r.i],key=line.startsWith('@')?line.slice(1):''
- if((active14()||active15()||active16())&&key.startsWith('to-')){w.p=key.slice(3);wBuild()}
+ if((active14()||active15()||active17()||active16())&&key.startsWith('to-')){w.p=key.slice(3);wBuild()}
  if(key==='dusk'&&w.p!=='last'){w.p='last';wBuild()}
  const opened=performance.now()
  const next=ev=>{
@@ -7083,6 +7085,7 @@ function play13(){
   if(v.story===r&&r.lines[r.i]===line&&mode==='talk'){r.i++;play13()}
  }
  film13={key,line,t:time,d:({wake:3,leave:4,spade:4,chase:4,float:4,slip:2,load:3,run:5,step:4,arrive:5,dig:4,walk:5,glow:6,dusk:3,wide:1.1})[key]||2.6,next}
+ if(active17())cue17(film13)
  if(active16())cue16(film13)
  if(active15())cue15(film13)
  if(active14())cue14(film13)
@@ -9252,6 +9255,390 @@ function overlay16(){
  }
  if(k&&q>=1)next()
 }
+</script><script>'use strict'
+const active17=()=>save?.n===19&&save.winter?.ch===17&&save.winter.p!==-1
+const nights17=['8 月 22 日','10 月 24 日']
+const names17={deck:'試航船頭',near:'第一彎',far:'第二彎',pier:'舊渡口',plates:'渡口暗房',compare:'石尺疊影',bench:'渡口長凳'}
+function start17(){
+ const f=win().flags
+ talk13('deck','@wake17','第十七章　從對岸看學院｜十月二十六日，傍晚。棠梨把船拉到石階旁。莉亞先跨上去，回過身，從你懷裡接過 Bes。',
+ f.fairDoor==='closed'?'莉亞｜前天隔著門說話，我根本聽不清楚。你後來說要去問棠梨，我還以為你要下水。':f.stay?'莉亞｜前天你陪我坐在窗邊，我一直在想，要是我來開船，八成會撞上去。':'莉亞｜謝謝你的餅。我吃完了才想起來，還沒跟你說今天在哪裡碰面。',
+ '我｜前天燈節，我們從東塔看湖。明明亮了兩次，站在窗子正中間，卻只看得到一盞燈。','棠梨｜上星期我爸開船回來也遇到了。那天下霧，他差點把左邊的石灘當成入口。','@clip17','棠梨把一張舊照片夾在船頭。照片裡，兩道燈影中間剛好能過一條船。','棠梨｜今晚咱們試走兩個彎。我掌舵，你從舷窗往外看。窗邊有兩條試航繩，可以調岸上那座燈架。','莉亞｜我想先看看那張照片。你準備好了，就到船頭來。')
+}
+function cue17(f){
+ f.d=({wake17:4,clip17:2.5,turn17:3.3,glide17:4.5,cat17:3.5,expose17:2,borrow17:3.5,drip17:4.6,wide:1})[f.key]||1
+ if(f.key==='drip17')for(const i of [1.7,3.7])tone(786,.44,.026,i)
+ if(f.key==='clip17'||f.key==='expose17')tone(179,.12,.05,.65,'triangle')
+ if(['turn17','glide17','wake17'].includes(f.key))for(const i of [0,1,2])tone(105+i*17,.52,.022,i+.2,'triangle')
+}
+function restore17(){
+ cam13=null
+ const w=win()
+ if(w.v.story)return play13()
+ if(w.v.legacy){
+  delete w.v.legacy
+  return talk13(w.p,w.p==='pier'?'棠梨｜船靠好了。哥哥在石尺旁等我們，兩晚的照片都帶來了。':w.p==='far'?'棠梨｜高度留著了。再把燈往右拉，讓它照到紅浮標旁。':'棠梨｜兩盞岸燈疊在一起了。去船頭的舷窗看看。')
+ }
+ resume()
+}
+function finish17(to){
+ const w=win(),v=w.v
+ delete v.focus
+ if(to==='pier'&&!v.landed){player=actor(227,284);cat=actor(195,287);trail=[];v.landed=true}
+ if(to==='end'){
+  const note='八月二十二日和十月二十四日，舊渡口的水位都在八點前後降了兩格。第一回比洛恩挖溝還早。莉亞借走了他的尺。'
+  Object.assign(w.flags,{shoreDates:[...nights17],shoreFirst:v.first,shoreCat:!!v.cat,shoreLook:!!v.look})
+  w.done=17;w.p=-1;save.mem.push(note);wBuild();reward('snow17','兩岸對照相片',note,1);return resume()
+ }
+ w.p=to;wBuild();resume()
+}
+function limit17(x,max){return Math.max(0,Math.min(max,x))}
+function lamps17(v){
+ const drag=wDrag?.o.kind==='lamp'?wDrag:null,near=win().p==='near'
+ const h=near&&drag?limit17(211-drag.y,116):v.h||0
+ const dx=!near&&drag?limit17(drag.x-278,218):v.dx||0
+ return {h,dx,x:278+(near?.26:1)*dx,y:211-(near?1:.24)*h,high:h>=63&&h<=95,across:dx>=124&&dx<=172}
+}
+function build17(w){
+ const {v,flags:f}=w
+ if(typeof w.p==='number'){
+  if(w.p>0)v.h=79
+  if(w.p===2){v.dx=149;v.landed=true}
+  w.p=['deck','far','pier'][w.p]||'deck';v.legacy=true;w.lines=null
+ }
+ const p=w.p,near=p==='near'
+ stage.title=names17[p];stage.direct=true;stage.table=!['deck','pier','bench'].includes(p)
+ const spot=(kind,name,x,y,act,drop,rx=29,ry=28)=>{
+  node(kind,name,x,y+20,act,drop);Object.assign(stage.nodes.at(-1),{rx,ry})
+ }
+ const chatAt=(k,name,x,y,...lines)=>spot(k,name,x,y,()=>{v.focus=k;talk13(p,...lines)})
+ const go=to=>finish17(to)
+ if(p==='deck'){
+  stage.hint='逛逛甲板，從船頭的舷窗看岸燈'
+  spot('port','舷窗',320,212,()=>talk13('near','@to-near','棠梨｜前面那一點光，底下還藏著一盞。抓住燈架上的燈，沿直桿往上拉。','我｜拉多高？','棠梨｜看到桿上的兩圈青漆嗎？燈心留在兩圈中間。咱們先在浮標裡試。'))
+  chatAt('flag',save.landing?.waited?'小旗':'手帕',91,171,save.landing?.waited?'那面小旗的角上有道補丁。開學那天，你們等到最後一個人上船才把它放下。':'船頭繫著伊諾那條洗得發白的手帕。','棠梨｜風一變，它比我先知道。抓好帽子啊。')
+  chatAt('print','舊航照',191,222,'照片背後寫著「從學院往舊渡口」。左邊有一排尖石，船從右邊兩盞燈的中間過。',f.fair?'莉亞｜你拍的那張，伊諾旁邊還有把空椅子。下回我要坐那裡。':'莉亞｜還好船行每趟都留照片。咱們燈節沒拍，也有東西能比。')
+  chatAt('lia','莉亞',412,235,f.fairCake?'莉亞｜你做的'+f.fairCake+'，我把印子那面留到最後才吃。':'莉亞｜上回我們在碼頭排晚船，只顧著算油夠不夠。','莉亞｜你家裡的人要搭那班船來吃冬宴吧？回去時天都黑了，我想讓他們也看得清楚。')
+  chatAt('pilot','棠梨',518,232,'棠梨｜哥在對面等。他今天把鏟子也帶上了。','我｜還要挖？','棠梨｜他這次想把溝填回去。')
+ }else if(near||p==='far'){
+  const {x,y,high,across}=lamps17(v),ok=high&&across
+  const move=(u,b)=>{
+   if(near)v.h=limit17(211-b,116)
+   else v.dx=limit17(u-278,218)
+   const a=lamps17(v)
+   if(near?!a.high:!a.across){
+    tone(139,.34);wRefresh()
+    return toast((near?v.h>95:v.dx>172)?'指到石灘了！船還在浮標內。往'+(near?'下':'左')+'收一點。':near?'再拉高些，燈心要在兩圈青漆之間。':'再往右，移到紅浮標上方。')
+   }
+   tone(664,.35)
+   if(!v[near?'raised':'spread']){
+    v[near?'raised':'spread']=true
+    talk13(p,...(near?['我｜下面還有一盞！剛才正好擋住了。','棠梨｜好，我把這條繩拴住。碰一下船舷右邊那塊彎道牌，咱們去第二個彎。']:['莉亞｜現在兩道燈影中間，正好看得到浮標。','棠梨｜不放心的話，咱們可以回第一彎再看一次。確定了就扳舵，往渡口開。']))
+   }else wRefresh()
+  }
+  stage.hint=ok?'扳舵靠岸，或碰木牌換個彎看':near?(high?'碰右邊的彎道牌，去第二彎':'把活動燈往上拉到青漆之間'):across?'回第一彎調整高度':'沿橫桿向右拉燈，對準紅浮標'
+  spot('lamp','活動燈',x,y,()=>toast(stage.hint),move,30,29)
+  spot('bend',near?'第二彎':'第一彎',near?475:126,278,()=>{
+   if(near&&!high)return toast('先把燈調到青漆之間。')
+   const dest=near?'far':'near'
+   talk13(dest,'@turn17','@to-'+dest,...(near&&!v.spread?['我｜咦？明明拉高了。轉過來看，兩道倒影還黏在一起。','棠梨｜換這條橫繩。把上面那盞往右拉，讓它照著那顆紅浮標。']:['棠梨｜看，繩結沒鬆。你再看看入口對不對。']))
+  },null,52)
+  if(ok)spot('helm','靠岸',320,274,()=>talk13('pier','棠梨｜都看清楚了。坐穩囉！','@glide17','@to-pier','船底輕輕碰了一下木樁。洛恩蹲在渡口，手裡的鏟子還沾著泥。','洛恩｜今天有兩個人來問我，是不是我挖的溝把水引走了。','我｜所以你才帶鏟子來？','洛恩｜要真是我挖的，趁天還沒冷，我填得回去。','棠梨｜先別動。我從船行找了兩晚拍到石尺的照片。你陪我看看，好嗎？'),null,45)
+ }else if(p==='pier'||p==='bench'){
+  stage.hint=p==='bench'?'找長凳旁的洛恩，把相片拿給他看':'到石尺旁翻看照片，也可以逛逛渡口'
+  const meet=()=>{
+   talk13('end','你把兩張對照相片排在長凳上。洛恩用袖口擦了擦手，才捏住相紙的邊。','莉亞｜先看八月二十二日。洛恩，你那時候就開始挖了嗎？','洛恩｜還沒。那時候我整天跟著我爸跑船，連鏟子都沒買。','我｜那天水就已經降了。','洛恩｜那我以後每晚八點過來，都會看見水往下掉？','莉亞｜我不知道。我們只看了兩晚。還有，你那條溝挖好以後，有沒有影響水位，光看這幾張也看不出來。','洛恩慢慢把木尺往袖子裡收。','洛恩｜還要量我的溝嗎？','莉亞｜借我一下。我想量塔裡那一格。','@borrow17','洛恩｜帳本上那麼小一格，這把尺塞得下嗎？','莉亞｜我是想把八點畫在帳上，看看那時候，哪一行的數字剛好變了。','洛恩把尺翻了個面。背後密密麻麻，全是他記下的日期。','洛恩｜那妳畫這面吧。空的那頭還能寫。','棠梨在兩張照片背面寫下「從舊渡口朝學院」，又補上拍攝時間，把它們夾進你的相簿。','一滴水從尺尖滑了下來。','@drip17','十一月三日，深夜。雨水敲著宿舍的窗。走廊上有人躡手躡腳地走來，停在你門前。')
+  }
+  const open=()=>go('plates')
+  if(p==='bench')spot('ron','洛恩',461,235,meet)
+  spot('scale','石尺與照片',297,198,()=>v.open?open():(v.open=true,talk13('plates','棠梨｜船行每天收船會拍渡口，夜班出發再拍一張。這兩包各有兩張，石尺都照得很清楚。','莉亞｜船有時高、有時低，照片的邊可對不準。看石尺上缺了一角的地方。','我｜先拆哪一包？','棠梨｜隨你。把右邊那張沿著尺挪，讓兩個三角缺口合起來。')),null,37,49)
+  if(p==='pier')chatAt('ron','洛恩',461,235,f.creekFirst==='map'?'洛恩｜上次我們畫的那張圖，連我爸都看過了。':'洛恩｜我把每次挖到哪裡，都記在尺背上。','洛恩｜剛才我還想，趁你們沒到，先填一小段試試。')
+  chatAt('lia','莉亞',380,237,f.ledger==='meter'?'莉亞｜東塔那扇鎖住的門，門牌上只剩「北林」。我把拓下來的字帶來了。':f.ledger==='wait'?'莉亞｜媽媽說她記得那晚換燈芯的人。可她不記得水位。':'莉亞｜我把媽媽記的十二格改成了十一格。這次，我想自己查清楚。','我｜那就一起看。')
+  chatAt('pilot','棠梨',555,229,'棠梨｜站在這兒看，學院小得連我的手掌都裝得下。','我｜妳以前都在這裡等船嗎？','棠梨｜嗯。船拐過第二個彎，就看得見爸爸的帽子了。')
+  spot('cat','石貓',120,238,()=>{v.cat=true;talk13(p,'@cat17','石貓的腿短短的，尾巴歪向一邊。Bes 把前腳收進肚皮底下，貼著牠蹲好。','我｜這樣我怎麼知道要帶哪一隻回去？','Bes 打了個好大的呵欠。','棠梨｜帶那隻會吃你晚飯的。')})
+  spot('view','對岸',415,132,()=>{v.look=true;v.focus='view';talk13(p,'從這裡看，剛才調過的兩盞岸燈隔著一段水面。更遠的高處，是你和莉亞站過的那扇窗。','莉亞｜在塔裡的時候，我總以為從下面一眼就能看見我。','我｜現在呢？','莉亞｜現在連哪扇是我的窗子都找不到了。')},null,72)
+ }else buildPlates17(w,spot,go)
+}
+function buildPlates17({p,v},spot,go){
+ const back=()=>go(v.read?.every(Boolean)?'bench':'pier')
+ if(p==='plates'){
+  stage.hint='挑一包照片，對照八點前後的水面'
+  for(const i of [0,1])spot('packet',nights17[i],207+i*226,183,()=>{
+   v.night=i;v.first??=i
+   v.read??=[false,false];v.aligned??=[false,false];v.shift??=[-42,42]
+   v.slide=v.read[i]?320:189;go('compare')
+  },null,91,84)
+  spot('back','渡口',100,279,back,null,46)
+  return
+ }
+ const i=v.night
+ spot('back','相袋',92,278,()=>go('plates'),null,48)
+ if(!v.aligned[i]){
+  stage.hint='上下拖右邊的照片，讓兩個三角缺口一樣高'
+  spot('sheet','八點後',403,176+v.shift[i],()=>toast('按住右半張照片，上下移動。'),(x,y,from)=>{
+   v.shift[i]=limit17(v.shift[i]+y-from.y+52,104)-52
+   if(Math.abs(v.shift[i])>7){wRefresh();return toast(v.shift[i]<0?'右邊缺口還比較高，往下挪。':'右邊缺口還比較低，往上挪。')}
+   v.shift[i]=0;v.aligned[i]=true;tone(614,.3)
+   talk13(p,'@expose17','莉亞｜缺口合上了。把下面的銅扣往右推，看看八點以後，水退到哪一道刻痕。')
+  },93,81)
+ }else{
+  stage.hint='沿底下的銅軌往右推，對照兩條水線'
+  const slide=x=>{
+   v.slide=limit17(x-189,262)+189
+   if(v.read[i]||v.slide<382){wRefresh();if(!v.read[i])toast('再推過中央，讓兩條水線都留在尺上。');return}
+   v.read[i]=true;v.slide=320
+   const both=v.read.every(Boolean)
+   talk13(both?'bench':'plates','我｜'+nights17[i]+'。七點五十九分，水還碰著第'+(i?'六':'八')+'格。八點零一分，只到第'+(i?'四':'六')+'格了。',...(both?['莉亞｜兩晚的水原本不一樣高，可是都往下掉了兩格。','我｜洛恩還在那裡等。我們拿去給他看。','@to-bench']:['棠梨｜少了兩格。另一晚呢？袋子還在桌上。']))
+  }
+  spot('slide','銅扣',320,261,()=>toast('按住銅扣左右滑。'),slide,157,32)
+ }
+}
+function photos17(back=resume){
+ panel('兩岸對照相片', '<p>'+(back!==resume||win().flags.shoreDates?'棠梨的字跡　舊渡口朝學院':'船行調出的底片　舊渡口朝學院')+'</p><canvas id="evidence17" width="640" height="240" style="width:100%"></canvas>',[['收回相片',back]],back)
+ const prev=c
+ try{
+  c=$('evidence17').getContext('2d')
+  for(const i of [0,1])at15(i*320+16,-33,.9,()=>{c.translate(-160,0);record17(i,0,true,320,true);text15(nights17[i],320,71)})
+ }finally{c=prev}
+}
+</script><script>'use strict'
+function beacon17(x,y,s=1){
+ at15(x,y,s,()=>{
+  edge(-4,10,8,40,'#7a4b42');edge(-14,-16,28,32,'#bd7345');edge(-10,-12,20,24,ivory)
+  softPool(0,0,60,60,'#ffd36a',.74);star(0,0,12)
+  for(let i=0;i<11;i++)box(-9+Math.sin(time*3+i)*6,52+i*4,6+i%12,2,'#ffdb877e')
+ })
+}
+function water17(turn=0){
+ c.drawImage(imgs.lake,-110+90*turn,-84,760,361)
+ box(0,0,640,360,'#13265545')
+ for(let j=0;j<76;j++)box((j*89+6*Math.sin(j+time)+turn*120)%640,201+j*19%70,4+j%15,1,'#ace0ff72')
+}
+function deck17(k,a){
+ c.drawImage(imgs.lake,-44+38*(k==='wake17'?a:1),-39,690,325)
+ c.drawImage(imgs.ferry_deck_fg,0,0,640,360)
+ box(0,0,640,360,'#1c204435')
+ edge(77,153,5,90,'#bd7044')
+ poly15([[81,156],[111,158+Math.sin(time*3)*4],[130,166],[96,183],[81,178]],save.landing?.waited?'#e0423a':ivory,ink)
+ edge(274,180,92,63,'#774532');edge(280,185,80,52,brass15)
+ c.drawImage(imgs.lake,285,190,70,42);beacon17(314,215,.23)
+ const y=222-(k==='clip17'?49*(1-a):0)
+ edge(156,y-24,70,49,ivory);c.drawImage(imgs.lake,160,y-20,62,36)
+ for(const x of [179,205])star(x,y,4)
+ edge(187,y-30,8,14,brass15)
+ person('lia',412,258,-1);person('girl',518,256,-1)
+ if(mode==='talk'){person('me',252,269,1);kitty(222,273,1,0,true)}
+}
+function course17(p,v,k,a){
+ const near=p==='near',turn=k==='turn17'?(near?a:1-a):near?0:1
+ const {h,dx,high,across}=lamps17(v)
+ const x=278+dx*(.26+.74*turn),y=211-h*(1-.76*turn)
+ water17(turn)
+ for(let i=0;i<8;i++){
+  const u=100+17*i+turn*19
+  poly15([[u-26,237],[u,183+i%3*13],[u+22,237]],'#39334b','#201e35')
+  streak(u,183+i%3*13,u+14,215,'#a76c61',3)
+ }
+ // Project the same lamp offsets from either bend, including during the turn.
+ const bx=278+148*(.26+.74*turn)
+ oval(bx,233,16,4,'#f79c71');edge(bx-7,216,14,16,'#ed4238');box(bx-6,220,12,4,ivory)
+ if(near){
+  edge(x-5,85,10,139,'#80573a')
+  for(const b of [116,148]){edge(x-24,b-3,48,6,'#62edd8');star(x+24,b,4)}
+ }else{
+  edge(260,y-6,249,12,'#70452f')
+  for(const u of [402,450])edge(u-3,y-20,6,40,'#62edd8')
+ }
+ beacon17(278,211,.75);beacon17(x,y,.83)
+ if(wDrag){if(h>95||dx>172)streak(x,y,192,228,'#ff7555',3);else if(near?high:across)halo(x,y,25,'#8affe1')}
+ for(const side of [-1,1])at15(side<0?0:640,0,1,()=>{
+  c.scale(-side,1)
+  poly15([[0,0],[152,0],[98,67],[68,154],[78,219],[138,300],[0,300]],'#361f32',brass15,6)
+  for(const b of [92,142,194])oval(40,b,5,5,brass15)
+ })
+ wood15(0,251,640,110)
+ sign16(near?475:126,277,near?'第二彎 ›':'‹ 第一彎')
+ if(high&&across){
+  at15(320,275,1,()=>{
+   for(let i=0;i<8;i++){c.rotate(PI/4);edge(-3,-30,6,30,brass15)}
+   oval(0,0,23,23,brass15);oval(0,0,19,19,ink);text15('靠岸',0,4)
+  })
+ }else text15(near?'沿桿 ↑ 拉高':'沿桿 → 右移',320,282)
+}
+function glide17(a){
+ wPlate(c,2)
+ const x=155+158*a
+ for(let i=0;i<13;i++)box(x-80-i*6,193+Math.sin(time*4+i)*4,15,2,'#b9f4ff')
+ at15(x,181+Math.sin(a*PI*6)*2,.85,()=>{
+  person('girl',-44,0,1);person('lia',54,0,-1);person('me',-10,0,1)
+  edge(5,-20,34,10,'#ce7b43');kitty(22,-19,-1,0,true)
+  poly15([[-93,-14],[99,-14],[65,13],[-65,13]],'#753337',ink,3);box(-89,-13,181,4,brass15);lamp16(-74,-27,.51)
+ })
+}
+function pier17(v,k,a){
+ wPlate(c,2)
+ for(const x of [335,492])beacon17(x,168,.5)
+ wood15(405,220,96,22)
+ for(const x of [415,483])edge(x,242,6,12,'#713537')
+ edge(286,152,21,92,'#9d9090')
+ for(let i=0;i<10;i++)box(287,158+i*9,i%2?8:14,2,ivory)
+ edge(259,208,34,29,ivory);edge(264,212,24,16,blue15);star(278,220,4)
+ edge(96,249,48,8,'#778199');box(99,250,42,2,ivory)
+ c.save();c.filter='grayscale(100%) brightness(1.35)';kitty(120,252,1,0,true,1.23);c.restore()
+ const gift=k==='borrow17'?a:v.story?.lines.slice(0,v.story.i).includes('@borrow17')?1:0
+ const lean=Math.sin(gift*PI)
+ person('lia',380+14*lean,257,1,lean*10);person('ron',461-14*lean,255,-1,lean*10);person('girl',555,250,-1)
+ edge(489,198,5,51,'#a46838');edge(482,238,18,17,'#787484')
+ if(mode==='talk'){
+  const catShot=k==='cat17'||v.story?.lines[0]==='@cat17'
+  person('me',catShot?231:332,270,catShot?-1:1)
+  if(catShot){
+   const r=k==='cat17'?smoothStep(a*1.6):1
+   kitty(215-55*r,255,-1,r<1?r*14:0,r===1)
+  }else kitty(305,276,1,0,true)
+  if(win().p==='bench'&&v.story.lines.includes('@borrow17')){
+   const x=445-48*gift,y=235-2*lean
+   at15(x,y,1,()=>{
+    c.rotate(-.28+.56*gift);edge(-20,-3,40,6,'#ffcd7c')
+    for(let i=0;i<9;i++)box(-17+4*i,-2,1,i%2?2:4,ink)
+   })
+   if(gift<.64)box(451-14*lean,230+gift*4,5,5,'#efaf7f')
+   if(gift>.36)box(388+14*lean,235-gift*4,5,5,'#f6c58f')
+  }
+ }
+}
+function drip17(a){
+ if(a<.5){
+  wPlate(c,2);box(0,0,640,360,'#101231bc')
+  at15(268,115,1,()=>{
+   c.rotate(.35);edge(-240,-14,310,28,'#efb875')
+   for(let i=0;i<30;i++)box(-235+10*i,-13,2,i%2?8:15,ink)
+  })
+  oval(325,153+210*smoothStep((a-.29)*5),6,5+7*a,'#9beaff')
+ }else{
+  wPlate(c,3);box(0,0,640,360,'#41173750')
+  wood15(-20,265,680,110);oval(320,293,154,20,'#2a1425aa')
+  for(const side of [-1,1]){
+   edge(299+side*106,224,42,22,'#ba7044')
+   edge(307+side*106,229,26,11,'#412337')
+  }
+  oval(320,278,91,22,ink);oval(320,277,89,20,'#854036')
+  edge(226,208,188,70,'#854036')
+  for(const [u,w,col] of [[228,9,'#572a35'],[243,18,'#bf643a'],[261,6,'#f4a45f'],[269,32,'#d77d41'],[301,63,'#af5033'],[387,22,'#632c30']])box(u,215,w,62,col)
+  for(const h of [273,217]){oval(320,h,94,16,ink);oval(320,h-2,94,16,'#9a4a36');oval(320,h-5,93,15,'#b75f39')}
+  for(const x of [244,396])oval(x,240,4,4,gold)
+  oval(320,208,107,21,ink);oval(320,205,105,20,'#f1a151')
+  oval(320,201,97,19,'#913f2d');oval(320,199,93,19,'#cc7342');oval(308,194,66,12,'#eda256')
+  edge(296,168,48,22,'#492238');box(304,175,32,14,'#efab63')
+  for(const x of [295,333])edge(x,186,12,5,brass15)
+  for(let i=0;i<22;i++)oval(235+Math.sin(time*2+i*.36)*8,194-i*4,3+i*.24,5,'#fff5db19')
+  const j=smoothStep((a-.52)*3.4)
+  oval(355,15+j*180,5,9,'#caf9ff')
+  if(j===1)for(let i of [-1,1])oval(355+i*(a-.81)*156,196-Math.sin(PI*(a-.81)*5)*24,3,4,'#caf9ff')
+
+ }
+}
+function record17(i,shift,aligned,slide,print=false){
+ const split=aligned?slide:320
+ // Both exposures share one physical scale. The moving print is clipped at the brass slider.
+ for(const after of [false,true]){
+  const left=after?split:151,right=after?489:split
+  c.save();c.beginPath();c.rect(left,0,right-left,360);c.clip()
+  c.translate(0,after?shift:0)
+  edge(151,85,338,158,ivory)
+  c.drawImage(imgs.lake,156,90,328,148)
+  const y=226-12*(8-i*2-(after?2:0)),col=after?'#5decfa':'#ffda6a'
+  box(156,y,328,238-y,'#153f66ed')
+  for(let n=0;n<32;n++)box(156+n*47%298,y+4+n*27%(233-y),22,1,'#6ec1da82')
+  edge(284,91,72,147,'#ead6ad')
+  for(let j=1;j<=10;j++){
+   const t=226-12*j
+   box(287,t,19,2,ink);box(334,t,19,2,ink)
+  }
+  box(156,y,151,3,col);box(333,y,151,3,col)
+  if(!aligned)poly15([[320,173],[after?338:302,184],[320,195]],ink,gold)
+  c.restore()
+ }
+ for(const [u,label,col] of [[213,'19:59','#ffda6a'],[427,'20:01','#5decfa']]){
+  edge(u-35,94,70,22,ink);text15(label,u,110,col,14)
+ }
+ if(aligned){
+  const y=130+i*24
+  for(const [row,col] of [[y,'#ffda6a'],[y+24,'#5decfa']]){
+   for(let u=156;u<484;u+=10)if(Math.abs(u-320)>38)box(u,row,6,2,col)
+  }
+  for(let j=1;j<=10;j++)text15(j,320,230-12*j,ink,11)
+  if(print)return
+  if(Math.abs(slide-320)>36)box(slide-1,87,2,152,ivory)
+  edge(174,255,292,10,ink);box(183,259,274,2,brass15)
+  edge(slide-21,248,42,26,brass15);text15('‹ ◆ ›',slide,266,ink)
+ }else text15('↕',458,171+shift,gold,24)
+}
+function stage17(){
+ const {p,v}=win(),f=mode==='talk'?film13:null,k=f?.key||''
+ const a=f?smoothStep(matchMedia('(prefers-reduced-motion: reduce)').matches?1:(time-f.t)/f.d):0
+ if(k==='glide17')return glide17(a)
+ if(k==='drip17')return drip17(a)
+ if(p==='bench'&&v.story?.lines.slice(0,v.story.i).includes('@drip17')){
+  drip17(.9);box(0,0,640,360,'#090c2166');return
+ }
+ if(p==='deck')return deck17(k,a)
+ if(['near','far'].includes(p))return course17(p,v,k,a)
+ if(!stage.table)return pier17(v,k,a)
+ wPlate(c,2);box(0,0,640,360,'#11132bbd');wood15(42,63,556,253)
+ if(p==='plates'){
+  for(const i of [0,1])at15(207+i*226,184,1,()=>{
+   c.rotate(i?.06:-.06)
+   edge(-91,-69,182,146,'#c68755')
+   edge(-75,-80,150,104,ivory);c.drawImage(imgs.lake,-70,-75,140,87)
+   edge(-90,-18,180,93,'#f5ca89');text15(nights17[i],0,12,ink,16)
+   text15(v.read?.[i]?'✓ 已比對':'19:59  ·  20:01',0,41,'#6f3131',14)
+  })
+ }else{
+  const i=v.night,d=wDrag
+  const off=d?.o.kind==='sheet'?limit17(v.shift[i]+d.y-d.from.y+52,104)-52:v.shift[i]
+  const slide=d?.o.kind==='slide'?limit17(d.x-189,262)+189:v.slide
+  record17(i,off,v.aligned[i],slide)
+  if(k==='expose17')box(151,85,338,158,'rgba(255,240,190,'+(.55*(1-a))+')')
+  text15(nights17[i],320,80)
+ }
+ sign16(p==='plates'?100:92,278,p==='plates'?'‹ 渡口':'‹ 相袋')
+}
+function overlay17(){
+ const {p,v}=win()
+ if(mode==='play'){
+  for(const o of scene){
+   const guide=guideUntil>time
+   if(guide)halo(o.x,o.y-20,28,'#8bedff')
+   if(!stage.table&&(wClock<5||guide||hoveredId===o.id||save.tags))tooltip12(o.name,o.x,o.y-60)
+   if(!wDrag&&(o===scene[0]&&!stage.table||o.kind==='lamp'))star(o.x-20,o.y-43+3*Math.sin(time*3),5)
+  }
+  return
+ }
+ if(mode!=='talk'||!film13||!v.story)return
+ const {key:k,line,t,d,next}=film13,who=line.split('｜')[0]
+ const still=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const q=still?1:Math.min(1,(time-t)/d),a=smoothStep(q)
+ let [x,y,z]=[320,180,1]
+ const target=scene.find(o=>o.kind===v.focus)
+ if(!stage.table&&!v.story.lines.slice(0,v.story.i).includes('@drip17')){
+  const u=target?.x||({'我':p==='deck'?252:332,莉亞:p==='deck'?412:380,洛恩:461,棠梨:p==='deck'?518:555})[who]
+  ;[x,y,z]=[u||379,target?.y||242,u?1.87:1.42]
+  if(v.story.lines[0]==='@cat17')[x,y,z]=[165,249,2.1]
+  if(v.focus==='view')[x,y,z]=[415,148,1.84]
+ }
+ const shots={wake17:[324,160+58*a,1+.46*a],clip17:[191,209,2.55],turn17:[320,178,1+.25*Math.sin(a*PI)],glide17:[155+158*a,173,1.7-.55*a],borrow17:[457-78*a,222,2.84],expose17:[320,174,1.4],drip17:[320,180,1],wide:[320,180,1]}
+ if(shots[k])[x,y,z]=shots[k]
+ if(k.startsWith('to-')){x=320;y=180;z=1;box(0,0,640,360,'rgba(10,17,40,'+.75*(1-a)+')')}
+ const old=cam13||{x:320,y:180,z:1,t:time-.02}
+ const m=still||k==='wide'&&q===1?1:1-Math.exp(-Math.max(.001,time-old.t)*4)
+ x=old.x+(x-old.x)*m;y=old.y+(y-old.y)*m;z=old.z+(z-old.z)*m;cam13={x,y,z,t:time}
+ if(z>1.003){
+  winterLens.getContext('2d').drawImage(W,0,0)
+  frameCamera(winterLens,Math.max(320/z,Math.min(640-320/z,x)),Math.max(180/z,Math.min(360-180/z,y)),z)
+ }
+ if(k&&q>=1)next()
+}
 </script><script>'use strict';
 let mode='title',save,player,cat,near,hoveredId=null,steps=[],keys={},scene=[],routeTo=null,bookTimer,toastTimer,lastT=0,labels='',seq=0,abort=null,waitKey=null;
 let revealStart=-10,guideUntil=0,castUntil=0,sitting=null,floorSit=null,besAct=null,bubbles=[],npcPos={},benchVisit=null,benchVisitIdx=0,pendingReward=null;
@@ -9297,7 +9684,7 @@ const scenes=[
 scenes.push(roomObjects,westObjects,corridorObjects,towerObjects,lessonObjects,landingObjects,...fallObjects,...winterNames.map(()=>[]))
 const blocks=[[[112,271,19,8],[444,302,37,8]],[[245,233,41,12],[426,190,40,15],[530,258,36,8],[194,166,10,7]],[[529,248,37,9],[118,243,9,6]],[[320,206,62,23],[487,258,74,19],[138,258,74,19],[146,187,9,6]]]
 function walk(n,x,y){
- if((n===15&&active13()||n===16&&active14()||n===17&&active15()||n===18&&active16()))return x>=30&&x<=598&&y>=246&&y<=320
+ if((n===15&&active13()||n===16&&active14()||n===17&&active15()||n===19&&active17()||n===18&&active16()))return x>=30&&x<=598&&y>=246&&y<=320
  if(n>=10)return x>=24&&x<=610&&y>=(n===12?257:196)&&y<=322
  if(n===9)return x>=29&&x<=611&&y>=201&&y<=324
  if(n===8)return x>=28&&x<=612&&y>=219&&y<=324
@@ -9538,7 +9925,7 @@ function world(t){
   if(elapsed>=dur)after()
   requestAnimationFrame(world);return
  }
- if(mode==='play'&&!((active12()||active13()||active14()||active15()||active16())&&stage.table))update(dt)
+ if(mode==='play'&&!((active12()||active13()||active14()||active15()||active17()||active16())&&stage.table))update(dt)
  else if(mode==='corridorCut')updateCorridorBattle?.(dt)
  if(mode==='title'){requestAnimationFrame(world);return}
  let guideActive=guideUntil>0&&time<guideUntil
@@ -9555,7 +9942,7 @@ function world(t){
   if(o.id==='elin'||(sitting&&o.id==='bench'))continue
   let h=heights[o.id]||44,x=p.x,y=p.y-h-2
   let isHover=(hoveredId===o.id)
-  if(!active12()&&!active13()&&!active14()&&!active15()&&!active16()&&(isHover||save.tags)){
+  if(!active12()&&!active13()&&!active14()&&!active15()&&!active17()&&!active16()&&(isHover||save.tags)){
    html+='<span data-ref="'+o.id+'" class="tag '+(isHover?'hovered':'')+'" style="left:'+x/6.4+'%;top:'+y/3.6+'%">'+label(o)+'</span>'
   }
  }
@@ -9565,7 +9952,7 @@ function world(t){
  if(html!==labels){labelsBox.innerHTML=html;labels=html}
  let isCasting=mode==='beacon'||castUntil>0&&time<castUntil&&!player.m&&!sitting&&!floorSit
  let pPose=isCasting?'cast':(besAct&&besAct.type==='pet'?'pet':null)
- if((active12()||active13()||active14()||active15()||active16())&&(stage.table||mode==='talk')||save.n>=14&&(mode==='talk'||save.n===30&&win().p===6)){
+ if((active12()||active13()||active14()||active15()||active17()||active16())&&(stage.table||mode==='talk')||save.n>=14&&(mode==='talk'||save.n===30&&win().p===6)){
   // The dialogue camera or the framed photo draws the party.
  }else if(sitting){
   // prop_bench.png faces down-left (SW); seat both player & Bes facing SW squarely against the backrest!
@@ -9670,7 +10057,7 @@ function tone(freq,duration=.32,vol=.035,delay=0,type='sine'){
 }
 function awaken(){try{audio??=new AudioContext();if(audio.state==='suspended')audio.resume()}catch{}}
 function soundOn(){sound=!sound;if(sound){awaken();tone(523)}if(mode==='title')title();else hud()}
-setInterval(()=>{if((active13()||active14()||active15()||active16())&&mode==='talk'||active12()&&quiet12()||!audio||!sound||document.hidden||['night','out'].includes(feast?.stage)||mode==='black')return
+setInterval(()=>{if((active13()||active14()||active15()||active17()||active16())&&mode==='talk'||active12()&&quiet12()||!audio||!sound||document.hidden||['night','out'].includes(feast?.stage)||mode==='black')return
  let tune=[0,7,12,16,14,7,12,7,-3,4,9,12,16,14,9,4,-5,2,7,11,9,7,2,7,-7,0,5,9,12,7,5,0],i=track++%32,f=196*2**(tune[i]/12)
  tone(f,1.28,.016);if(i%4===0)tone(f/2,2.3,.012,0,'triangle')
 },490)
@@ -9794,7 +10181,7 @@ function hud(){
  const bagThumb=(imgs.ui_icon_bag&&imgs.ui_icon_bag.src)||'assets/ui_icon_bag.png';
  const besThumb=(imgs.ui_icon_bes&&imgs.ui_icon_bes.src)||'assets/ui_icon_bes.png';
  H.innerHTML=
-  '<div class="box" id="status" title="點一下或按 M 施展星光" style="cursor:pointer" onclick="castStarlight()"><b>'+(active12()||active13()||active14()||active15()||active16()?stage.title:names[save.n])+'</b>　<small>'+(active12()?stage.clock:save.n>=14?wDate(save):save.n>=10?fallDates[save.n-10]:save.morning?(save.n===9?'9/2　10:00':save.lesson?'9/2　09:00':save.tower?'9/2　08:00':save.n===6||save.west?'9/2　07:20':save.morning.solved?'9/2　07:00':save.morning.hall?'9/2　06:35':'9/2　06:10'):clock[save.n])+'</small><br><em>✦ 魔力　'+Math.floor(save.mpCur??save.mp)+' / '+save.mp+'</em></div>'+
+  '<div class="box" id="status" title="點一下或按 M 施展星光" style="cursor:pointer" onclick="castStarlight()"><b>'+(active12()||active13()||active14()||active15()||active17()||active16()?stage.title:names[save.n])+'</b>　<small>'+(active12()?stage.clock:save.n>=14?wDate(save):save.n>=10?fallDates[save.n-10]:save.morning?(save.n===9?'9/2　10:00':save.lesson?'9/2　09:00':save.tower?'9/2　08:00':save.n===6||save.west?'9/2　07:20':save.morning.solved?'9/2　07:00':save.morning.hall?'9/2　06:35':'9/2　06:10'):clock[save.n])+'</small><br><em>✦ 魔力　'+Math.floor(save.mpCur??save.mp)+' / '+save.mp+'</em></div>'+
   '<button id="menuBtn" onclick="options()">☰ 選單</button>'+
   '<div id="wheel" aria-label="快捷輪盤">'+
    '<svg viewBox="0 0 120 120">'+
@@ -9823,7 +10210,7 @@ function hud(){
    '</svg>'+
   '</div>'+
   (save.morning?'<button id="dayGoal" onclick="jump()">✧ '+goal()[1]+'　›</button>':'')+
-  (near&&!floorSit&&!sitting&&!active12()&&!active13()&&!active14()&&!active15()&&!active16()?'<button class="main" id="prompt" onclick="interact(near.id)">E　'+label(near)+'</button>':'')
+  (near&&!floorSit&&!sitting&&!active12()&&!active13()&&!active14()&&!active15()&&!active17()&&!active16()?'<button class="main" id="prompt" onclick="interact(near.id)">E　'+label(near)+'</button>':'')
 }
 function modal(kind,html,back=null){mode=kind;hoveredId=window.hoveredId=null;steps=[];keys={};routeTo=null;waitKey=null;abort=back;seq++;H.hidden=labelsBox.hidden=true;M.className=kind;M.innerHTML=html;if(player)player.m=cat.m=0}
 function resume(){feast=null;if(pendingReward)return showItemPopup(resume);mode='play';M.innerHTML='';M.className='';abort=waitKey=null;H.hidden=labelsBox.hidden=false;persist();hud()}
@@ -9906,6 +10293,9 @@ function chapterAlbum(fromMenu=false){
  if(available>=7)print('landing','第七章','湖上那面小白旗','九月二日　10:00',()=>start(7,!!s))
  for(let ch=8;ch<=Math.min(11,available);ch++)print(ch-8,fallTitles[ch-8][0],fallTitles[ch-8][1],fallDates[ch-8],()=>start(ch,!!s))
  for(let ch=12;ch<=available;ch++)print(ch,wChapter(ch),winterData[ch][0],winterData[ch][2],()=>start(ch,!!s))
+ if(s?.winter?.done>=17&&s.winter.flags.shoreDates){
+  print('lake','紀念照','兩岸對照相片','十月二十六日　舊渡口',()=>photos17(()=>chapterAlbum(fromMenu)))
+ }
  if(s?.winter?.done>=16&&s.winter.flags.fairPhoto){
   const pose=s.winter.flags.fairPhoto
   print(16,'紀念照','燈節的空椅子','十月二十四日　燈節庭院',()=>{
