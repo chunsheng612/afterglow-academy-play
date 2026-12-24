@@ -5561,6 +5561,7 @@ function openWinter(ch){
   ;(save.snowEntries??={})[ch]=JSON.parse(JSON.stringify(base))
  }
  Object.assign(w,{ch,p:0,v:{},lines:null})
+ if(ch===18){w.p='hall';save.hold=false;place(20,78,303);return start18()}
  if(ch===17){w.p='deck';save.hold=false;place(19,256,289);return start17()}
  if(ch===16){w.p='hang';save.hold=false;place(18,201,285);return start16()}
  if(ch===15){w.p='arrival';save.hold=false;place(17,162,278);return start15()}
@@ -5602,6 +5603,7 @@ function wTell(lines){
 }
 function winterResume(){
  const w=win()
+ if(active18())return restore18()
  if(active17())return restore17()
  if(active16())return restore16()
  if(active15())return restore15()
@@ -5634,7 +5636,7 @@ function winterAct(id){
  else toast(stage.hint)
 }
 function winterHit(x,y){
- if(active15()||active17()||active16())return scene.find(o=>Math.abs(x-o.x)<=o.rx&&Math.abs(y-o.y+20)<=o.ry)
+ if(active15()||active18()||active17()||active16())return scene.find(o=>Math.abs(x-o.x)<=o.rx&&Math.abs(y-o.y+20)<=o.ry)
  if(active13()||active14())return scene.slice().reverse().find(o=>Math.abs(x-o.x)<o.radius&&Math.abs(y-o.y+20)<30)
  if(active12())return hit12(x,y)
  return [...scene].reverse().find(o=>Math.abs(x-o.x)<(o.drop?31:24)&&y>=o.y-54&&y<=o.y+9)
@@ -5642,7 +5644,7 @@ function winterHit(x,y){
 function winterPress(e){
  const p=fallPoint(e),o=winterHit(p.x,p.y)
  if(wDrag)return true
- if((active13()||active14()||active15()||active17()||active16())&&stage.table&&!o)return true
+ if((active13()||active14()||active15()||active18()||active17()||active16())&&stage.table&&!o)return true
  if(active12()&&press12(e,p,o))return true
  if(o?.drop){
   steps=[];routeTo=null;W.setPointerCapture(e.pointerId)
@@ -5675,6 +5677,7 @@ function winterTick(dt){
 }
 function winterBackground(){
  window.ferryBobY=0
+ if(active18())return stage18()
  if(active17())return stage17()
  if(active16())return stage16()
  if(active15())return room15()
@@ -5691,7 +5694,7 @@ function winterBackground(){
 }
 const wPeople={莉亞:'lia',伊諾:'ino',洛恩:'ron',棠梨:'girl',芮姨:'mender',阿榆:'keeper',索蘭:'warden',船員:'sail',鳴叔:'keeper',芙恩:'elin',搭檔:'pupil',晴硯:'tutor',木芩:'mender',柚婆:'chef',孩子:'pupil',家人:'tutor'}
 function wArt(o){
- if(active15()||active17()||active16())return
+ if(active15()||active18()||active17()||active16())return
  if(active14())return prop14(o)
  if(active13())return prop13(o)
  if(o.kind==='木魚')return object13('fish',o.x,o.y)
@@ -5736,6 +5739,7 @@ function wArt(o){
  c.restore()
 }
 function winterOverlay(){
+ if(active18())return overlay18()
  if(active17())return overlay17()
  if(active16())return overlay16()
  if(active15())return overlay15()
@@ -5842,35 +5846,7 @@ function buildChapter(){
 function lateChapter(w,p,v,f,intro,hint,sign,light){
  const ch=w.ch
  switch(ch){
- case 18:
-  intro('十一月的第一場冷雨下了一整天。快到午夜，伊諾在門外小聲喊你。','伊諾｜我哥說，半夜去廚房能吃到晚餐時沒有的東西。你餓不餓？','你才剛點頭，走廊另一頭就傳來鐵鞋聲。巡夜盔甲提著一盞晃來晃去的燈。','伊諾｜等它走到左邊，再往右邊跑。被攔下就回牆邊等我。')
-  if(!p){
-   stage.bg='corridor';stage.dark=true;hint('避開巡夜燈，走到右邊的廚房門')
-   const patrol=()=>315+195*Math.cos(wClock*1.25)
-   stage.paint=()=>{const x=patrol();oval(x,248,55,34,'#fdda5966');wArt({kind:'敵',x,y:248})}
-   stage.tick=()=>{if(Math.abs(player.x-patrol())<48&&Math.abs(player.y-248)<30){player.x=85;player.y=295;steps=[];routeTo=null;toast('鐵手把你指回牆邊。沿下方暗處走也行。')}}
-   sign('廚房',566,()=>beat(['你推開廚房門，柚婆連頭都沒抬。','柚婆｜鞋子刮乾淨。正好，這一排飯盒幫我裝起來。一人一份，夜班六個人。','伊諾｜那我們呢？','柚婆｜你哥沒告訴你，半夜來吃飯要先幹活嗎？']))
-  }else if(p===1){
-   hint('把晚飯分到六個空位，兩個一提')
-   stage.paint=()=>{for(let j=0;j<6;j++){const x=202+j*48;oval(x,174,22,9,ivory);if(v.served?.includes(Math.floor(j/2)))parcel(x,164,1)}}
-   node('箱','兩份熱飯',317,259,null,(x,y)=>{
-    let n=Math.floor((x-178)/96)
-    if(y>201||n<0||n>2)return toast('把飯放到上面那排白盤。')
-    v.served??=[];if(v.served.includes(n))return toast('這兩個已經有了。')
-    v.served.push(n)
-    if(v.served.length===3)beat(['六份飯送出去了。爐子旁還有一個小飯盒，蓋子上畫著一口鐘。','柚婆｜這份沿著暖氣管送去。敲兩下，慢點敲，他耳朵不太好。','伊諾｜那頭只有一間廢鐘房啊。','柚婆｜房間廢了，人還在。'])
-    else wRefresh()
-   })
-   chat('柚婆','柚婆',494,241,'柚婆｜兩份一提，別往同一對盤子裡塞。')
-  }else if(p===2){
-   stage.bg='corridor';hint('跟著暖氣管送第七份飯')
-   stage.paint=()=>{streak(190,184,494,184,'#e58a48',7);streak(494,184,494,234,gold,6)}
-   carry('箱','第七份飯',178,257,494,218,()=>beat(['你敲了兩下。門裡的人先把手貼在地上，過了一會兒才把門拉開。','鳴叔｜這回她總算記得不放蔥了吧？','伊諾｜你怎麼知道我們來了？','鳴叔｜你那琴盒隔著三間房我都認得。走三下，歪一下。放地上，我摸得到。']))
-  }else{
-   stage.bg='belfry';hint('留下陪鳴叔吃飯，或把飯盒帶回去')
-   const visit=accept=>wEnd([accept?'你坐下來，把湯推到他手邊。他從抽屜裡多拿了兩把湯匙。':'你接過空盒。鳴叔把一個熱饅頭塞給伊諾，另一個塞給你。','鳴叔｜明天白天來。琴盒帶著，讓我聽仔細點。','回去的路上，伊諾咬了一口。「我哥說得對，晚餐真沒這個。」'],'第七份飯送到了鳴叔手上。',{accept})
-   node('椅','坐一會兒',214,243,()=>visit(true));node('箱','帶回飯盒',456,242,()=>visit(false));chat('鳴叔','鳴叔',329,213,'鳴叔｜你們來，這裡就多兩個人吃飯。')
-  }break
+ case 18:return build18(w)
  case 19:{
   intro('隔天，伊諾把琴盒放上桌，手指卻壓著盒蓋。','鳴叔｜這顆銅齒，背面怎麼有鐘樓的記號？','伊諾｜我從阿榆那裡拿的。只想試一下……後來一直不敢還。','門外響起一聲咳嗽。阿榆手裡有兩片厚薄不同的墊片。')
   if(!p){hint('把銅齒交還阿榆');carry('輪','銅齒',217,241,455,214,()=>beat(['伊諾自己把銅齒放進阿榆掌心。「對不起。下次我先問你。」','阿榆｜好。下次也可以問我怎麼修。拿這兩片試試，別把軸卡死了。']));chat('阿榆','阿榆',455,226,'阿榆｜我等你自己拿過來。')}
@@ -6106,7 +6082,7 @@ function banquetEnd(w,p,v,f,intro,hint,sign){
   sign('去長桌',532,()=>beat(['門一開，一股烤蘋果的香氣迎面撲來。你循著第一張照片，找到了九月坐過的位子。']))
  }else if(p===3){
   hint('把椅子拉到第一排的空位')
-  carry('椅','拉椅子',202,257,377,220,()=>beat(['椅腳在地板上拖出一聲很長的響聲。這次你不用拿書包占位子了。','莉亞和母親端著湯坐下。'+(f.together?'她隔著桌子朝你眨了一下眼。':'她把你喜歡的那一盤往你這邊推了推。'),f.map?'洛恩答應今晚留下來，書包裡只帶了一把量水的尺。':'洛恩吃完第一盤就得趕回村裡交班。',f.accept?'鳴叔在門外站了一會兒。柚婆朝他招招手，他才進來坐下。':'鳴叔託人送來一張字條。「謝謝，今晚我想在鐘房吃。」',f.joint?'芙恩和搭檔一起搬來新燈。搭檔只答應來吃飯，沒有上臺。':'芙恩自己把燈放在窗邊。她替搭檔留了一小袋餅乾。']))
+  carry('椅','拉椅子',202,257,377,220,()=>beat(['椅腳在地板上拖出一聲很長的響聲。這次你不用拿書包占位子了。','莉亞和母親端著湯坐下。'+(f.together?'她隔著桌子朝你眨了一下眼。':'她把你喜歡的那一盤往你這邊推了推。'),f.map?'洛恩答應今晚留下來，書包裡只帶了一把量水的尺。':'洛恩吃完第一盤就得趕回村裡交班。',f.accept?'鳴叔在門外站了一會兒。柚婆朝他招招手，他才進來坐下。':'鳴叔託人送來一張字條。「今晚我在鐘房陪值班的船員吃。你們唱到第二段時，記得開窗，我們也想聽。」',f.joint?'芙恩和搭檔一起搬來新燈。搭檔只答應來吃飯，沒有上臺。':'芙恩自己把燈放在窗邊。她替搭檔留了一小袋餅乾。']))
   chat('照','迎新合照',455,209,'照片邊上露出一角星辰儀。那晚剛拍完，大廳就黑了。')
  }else if(p===4){
   hint('邀家人入鏡，再把鏡頭對準中間')
@@ -6189,7 +6165,7 @@ function winterHoliday(){
   if(a==='廚房'){
    stage.hint='帶早餐給柚婆，或到長桌坐坐'
    path('長桌','長桌',532)
-   if(h===0){carry('箱','不放蔥',185,219,384,214,()=>keep('meal','柚婆看了一眼空砧板。「記得他不吃蔥啊？那你端去吧。」'));chat('柚婆','柚婆',384,227,'柚婆｜鳴叔那一份留給你包。')}
+   if(h===0){carry('箱','不放蔥',185,219,384,214,()=>keep('meal',(save.items.snow18?'你把有鐘形縫線的布套翻過來，乾淨那面朝外。':'柚婆借你一塊乾淨的布。')+'柚婆看了一眼空砧板。「記得他不吃蔥啊？那你端去吧。」'));chat('柚婆','柚婆',384,227,'柚婆｜鳴叔那一份留給你包。')}
    if(!save.items.bread)node('信','搶回餐包',309,264,()=>{reward('bread','奶油餐包','冬假，小精靈又來偷點心了。');resume()})
   }
   if(a==='長桌'){
@@ -7062,6 +7038,7 @@ function play13(){
  film13=null
  if(r.i>=r.lines.length){
   delete v.story;cam13=null
+  if(active18())return finish18(r.to)
   if(active17())return finish17(r.to)
   if(active16())return finish16(r.to)
   if(active15())return finish15(r.to)
@@ -7076,7 +7053,7 @@ function play13(){
   return go13(r.to)
  }
  const line=r.lines[r.i],key=line.startsWith('@')?line.slice(1):''
- if((active14()||active15()||active17()||active16())&&key.startsWith('to-')){w.p=key.slice(3);wBuild()}
+ if((active14()||active15()||active18()||active17()||active16())&&key.startsWith('to-')){w.p=key.slice(3);wBuild()}
  if(key==='dusk'&&w.p!=='last'){w.p='last';wBuild()}
  const opened=performance.now()
  const next=ev=>{
@@ -7085,6 +7062,7 @@ function play13(){
   if(v.story===r&&r.lines[r.i]===line&&mode==='talk'){r.i++;play13()}
  }
  film13={key,line,t:time,d:({wake:3,leave:4,spade:4,chase:4,float:4,slip:2,load:3,run:5,step:4,arrive:5,dig:4,walk:5,glow:6,dusk:3,wide:1.1})[key]||2.6,next}
+ if(active18())cue18(film13)
  if(active17())cue17(film13)
  if(active16())cue16(film13)
  if(active15())cue15(film13)
@@ -9639,6 +9617,449 @@ function overlay17(){
  }
  if(k&&q>=1)next()
 }
+</script><script>'use strict'
+const active18=()=>save?.n===20&&save.winter?.ch===18&&save.winter.p!==-1
+const places18={hall:'夜巡長廊',kitchen:'夜班廚房',tray:'配餐檯',wrap:'爐邊',west:'西廊岔口',east:'鐘樓岔口',rest:'值班休息間',door:'鐘房門外',room:'舊鐘房'}
+const crew18=['阿松','小禾','芮姨','阿榆','船長','木芩']
+const reduced18=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
+function start18(){
+ const f=win().flags
+ talk13('hall','@rain18','第十八章　第七份晚餐｜十一月三日，快到半夜。雨還在下。你聽見門外有人用指甲輕輕刮了兩下。','我｜Bes？','Bes 就睡在你的枕頭上。','伊諾｜是我啦。開一下門，我兩隻手都占著呢。','@entry18','伊諾左手抱著琴盒，右手捧著一雙濕透的鞋。',f.shoreDates?'伊諾｜桌上那兩張照片是棠梨給的？我下午碰到莉亞，她還拿著洛恩的尺，在帳本上畫線。':'伊諾｜我下午碰見莉亞。她跟洛恩借了把尺，想弄清楚渡口的水位為什麼會在八點前後降下來。','我｜你半夜跑來，就為了跟我說這個？','伊諾｜我哥說，廚房有一樣點心，白天拿什麼都換不到。想不想去？','我｜那琴盒呢？','伊諾｜剛在樓梯間練完。我怕一回房就沒勇氣出來了。','@to-hall','走廊盡頭傳來一陣鐵鞋聲。伊諾把你拉到柱子後面。','@patrol18','伊諾｜等燈掃過去，跟在它後面走。或者沿著下面那排柱影，慢慢走到右邊那扇亮著的門。')
+}
+function cue18(f){
+ const k=f.key
+ f.d=({rain18:3.2,entry18:3.4,patrol18:6,show18:3.8,stove18:3.3,spoon18:3.4,fold18:2.7,pass18:4.5,case18:3.6,tune18:4,share18:4,bun18:3.5,cloth18:3.2,wide:1})[k]||1.1
+ if(k==='patrol18')for(let i=0;i<12;i++)tone(105,.16,.021,i/2,'triangle')
+ if(k==='rain18')for(const t of [.7,1.9,2.3])tone(238,.14,.04,t,'triangle')
+ if(k==='spoon18'||k==='case18')tone(158,.23,.034,k==='spoon18'?1.7:1.8,'triangle')
+ if(k==='tune18')for(const [i,hz] of [392,494,440].entries())tone(hz,.48,.031,.8+i*.55)
+}
+function restore18(){
+ cam13=null
+ const w=win()
+ if(w.v.story)return play13()
+ if(w.v.legacy){
+  delete w.v.legacy
+  if(w.p==='hall')return start18()
+  return talk13(w.p,({tray:'柚婆｜蓋好的就留著。底下這一提有兩份，放到還空著的名牌上。',wrap:'柚婆｜六份都齊了。用布套把爐邊那盒包好。沿供暖管送到鐘房，敲兩下門。',room:'鳴叔｜謝謝你們送飯來。要一起吃嗎？想先回去的話，幫我拿走昨天的空盒就好。'})[w.p])
+ }
+ resume()
+}
+function stand18(x,y=295){
+ player=actor(x,y);cat=actor(Math.max(31,x-29),y+3)
+ steps=[];trail=[];keys={};floorSit=sitting=besAct=routeTo=null;bubbles=[]
+}
+function finish18(to){
+ const w=win(),v=w.v
+ delete v.focus;delete v.pick
+ if(to==='end'){
+  const note='柚婆在六份夜班飯以外，還留了一份不放蔥的給鳴叔。'+(v.accept?'我們陪他喝了湯。':'他分給我們兩個熱饅頭。')+'明天再帶琴盒過去。'
+  Object.assign(w.flags,{accept:v.accept,supperPhoto:!!v.photo,supperRead:v.readings||{},supperOrder:v.served||[]})
+  w.done=18;w.p=-1;stand18(205);save.mem.push(note);wBuild();reward('snow18','飯盒布套',note,1);return resume()
+ }
+ if(w.p!==to||v.arrival){stand18(({kitchen:164,room:236,rest:145,door:279})[to]||88);delete v.arrival}
+ w.p=to;wBuild();stage.safeUntil=time+.4;resume()
+}
+function patrol18(sec){
+ const t=sec%6
+ return {x:153+310*(t<3?t/3:2-t/3),face:t<3?1:-1,step:Math.floor(t*4)}
+}
+function tick18(v){
+ const g=patrol18(wClock),beat=Math.floor(wClock*2)
+ if(stage.step!==beat){stage.step=beat;tone(105,.15,.016,0,'triangle')}
+ if(Math.abs(player.x-g.x-g.face*24)<47&&player.y<283){
+  stage.approach=false;v.caught=(v.caught||0)+1;v.hide=player.x<270?93:player.x<414?298:468
+  stand18(v.hide,307)
+  if(v.caught===2)return talk13('hall','伊諾｜你剛才停的地方，鞋尖還在光裡。你看我。','@show18','伊諾｜踩著柱子的影子走。要是跟不上，就先停在這裡等它回頭。')
+  tone(174,.3);persist();toast('盔甲把你送回柱後。沿下方的暗地板走。')
+ }
+}
+function build18(w){
+ const v=w.v
+ if(typeof w.p==='number'){
+  w.p=['hall','tray','wrap','room'][w.p]||'hall'
+  w.lines=null;v.legacy=true
+  if(w.p==='room')v.tuned=true
+ }
+ const p=w.p,served=v.served??=[]
+ stage.title=places18[p];stage.direct=true;stage.table=['tray','wrap','west','east'].includes(p)
+ const spot=(kind,name,x,y,act,drop,rx=32,ry=30)=>{
+  node(kind,name,x,y+20,act,drop);Object.assign(stage.nodes.at(-1),{rx,ry})
+ }
+ const chatAt=(k,name,x,y,...lines)=>spot(k,name,x,y,()=>{v.focus=k;talk13(p,...lines)})
+ const back=(to,name='回去')=>spot('back',name,90,277,()=>finish18(to),null,44)
+ const pick=k=>{v.pick=k;tone(465,.14);toast(k==='probe'?'再點一側的金屬片。':k==='box'?'再點空著的名牌。':'再點鐘形飯盒。')}
+ if(p==='hall'){
+  stage.hint='沿下方柱影走，進右邊的廚房'
+  spot('exit','廚房',553,205,()=>{
+   if(player.x<506){walkTo({x:544,y:Math.max(256,player.y)});stage.approach=true;return}
+   enterKitchen18()
+  },null,44,49)
+  stage.tick=()=>{tick18(v);if(mode==='play'&&player.x>=507&&(player.y<290||stage.approach&&steps.length))enterKitchen18()}
+  chatAt('shoes','鞋印',139,214,'濕腳印在柱子後面繞了一圈，又繞回原地。','伊諾｜我剛才自己試了兩次。你不要笑。')
+ }else if(p==='kitchen'){
+  stage.hint=served.length===3?'回配餐檯看看爐邊':'逛逛廚房，到中央配餐檯幫忙'
+  spot('counter','配餐檯',317,222,()=>finish18('tray'),null,60,34)
+  chatAt('chef','柚婆',445,215,'柚婆｜一早煮的湯，越到半夜越甜。','我｜妳也還沒吃？','柚婆｜我吃過了。現在等一個每回都嫌我放蔥的人。')
+  chatAt('friend','伊諾',210,235,'伊諾｜我哥當年肯定也洗過這麼多碗。','我｜你可以回去問他。','伊諾｜我在想，怎麼寫信才不會讓他知道我半夜跑出來。')
+  chatAt('pot','鍋蓋',104,178,'雨從煙囪邊漏下來，一滴一滴，敲在鍋蓋上。','伊諾｜這聲音和我琴盒裡那顆鬆掉的齒輪好像。','我｜難怪你一路把它抱得那麼緊。')
+  chatAt('board','值班簿',537,153,'紙上寫了六個名字。最下面還有一枚褪色的小鐘印，旁邊的名字被水暈開了。','柚婆｜這本換過好幾次。有一頁，我一直沒捨得撕。')
+ }else if(p==='tray'){
+  stage.hint=served.length===3?'六份都裝好了。看看檯面還有什麼':'把下方兩份熱飯拖到一對空名牌'
+  const fill=i=>{
+   delete v.pick
+   if(i<0)return toast('兩份一起放到同一排空位。')
+   if(served.includes(i)){
+    stage.bump=time;tone(149,.21);return toast('提把撞到了。順著柚婆的手看空位。')
+   }
+   served.push(i);wRefresh();stage.lid=i;tone(369,.21,.04,.17,'triangle')
+  }
+  if(served.length<3){
+   spot('box','兩份熱飯',270,281,()=>pick('box'),(x,y)=>fill(x>=138&&x<=403&&y>=74&&y<=245?Math.floor((y-74)/57):-1),110,29)
+   for(let i=0;i<3;i++)spot('pair','名牌',270,102+i*57,()=>v.pick==='box'?fill(i):toast(crew18[i*2]+'和'+crew18[i*2+1]+(served.includes(i)?'已經有飯了。':'還在等飯。')),null,136,27)
+  }
+  spot('extra','爐邊的飯盒',484,171,()=>{
+   if(served.length<3)return talk13(p,'我｜這一盒沒有名字。','柚婆｜先擱著，灶上還暖。把有名牌的那六份裝好。')
+   talk13('wrap','伊諾｜六個名字，六份飯。多的這一盒……','@spoon18','柚婆｜那個人等得比你久。','伊諾｜我只是想看看裡面有沒有點心。','柚婆｜有，一人一個。等你們送到，他自然會分給你們。','我｜要送去哪裡？','柚婆｜沿著供暖管走到舊鐘房。兩個岔口都有測溫片，用桌上這支溫度計量。別拿手去摸管子。','伊諾｜可是鐘房不是早就不用了嗎？','柚婆｜鐘停了，鳴叔還在。門上有兩道印子，敲兩下。他聽不清，你們等一等。','柚婆｜來，把藍布套包上，別讓湯涼了。')
+  },null,46,52)
+  back('kitchen','廚房')
+ }else if(p==='wrap'){
+  stage.hint='把藍布套拖到鐘形飯盒上'
+  const wrap=()=>talk13('west','@fold18','伊諾｜這個繡得歪歪的小鐘，我在阿榆的工具袋上也看過。','我｜你拿溫度計，我提飯。','@to-west','伊諾｜兩根管子摸不得。先把溫度計靠到兩邊的圓片上，比一比，再走讀數高的那扇門。')
+  spot('cloth','布套',197,197,()=>pick('cloth'),(x,y)=>Math.hypot(x-411,y-190)<77?wrap():toast('把布套拉到飯盒上。'),76,60)
+  spot('meal','飯盒',411,190,()=>v.pick==='cloth'?wrap():toast('先拿左邊的布套。'),null,75,60)
+ }else if(p==='west'||p==='east'){
+  const hot=p==='west'?1:0,read=(v.readings??={})[p]??=[null,null]
+  const measure=i=>{
+   delete v.pick
+   if(i<0)return toast('讓溫度計碰到管子上的圓片。')
+   read[i]=i===hot?(p==='west'?56:49):(p==='west'?22:20)
+   v.last=i;wRefresh();tone(392+read[i]*4,.26)
+  }
+  stage.hint=read.every(Boolean)?'點讀數較高那側的門，或去另一邊逛逛':'拖溫度計到左右兩個圓片，比一比'
+  spot('probe','溫度計',320,237,()=>pick('probe'),(x,y)=>measure(Math.abs(y-134)<55&&Math.abs(Math.abs(x-320)-128)<62?Number(x>320):-1),45,54)
+  for(let i=0;i<2;i++){
+   spot('plate','測溫片',192+256*i,134,()=>measure(i),null,40,37)
+   spot('path','門',139+362*i,223,()=>{
+    if(i!==hot){v.fork=p;return finish18('rest')}
+    if(!read.every(Boolean))return toast('先量完兩邊的圓片，免得走錯。')
+    delete v.last
+    if(p==='east')v.arrival=true
+    talk13(p==='west'?'east':'door',...(p==='west'?['我｜右邊熱。這邊還有熱水往前送。','伊諾｜前面又分成兩條了。等一下，讓我換手抱琴盒。','@to-east']:['我｜這次是左邊。門框上還掛著一口小鐘。','@to-door','伊諾｜門上有兩處漆都敲掉了。照柚婆說的，慢慢敲兩下。']))
+   },null,48,48)
+  }
+  if(p==='east')back('west','西廊')
+ }else if(p==='rest'){
+  stage.hint='看看牆上的照片，從左邊回岔口'
+  back(v.fork,'回岔口')
+  spot('photo','舊照片',324,151,()=>{v.photo=true;v.focus='photo';talk13(p,'相框裡，一個年輕人把袖子捲得高高的，正蹲在地上替小女孩修一只琴盒。','伊諾｜這是鳴叔。那時候他還在鐘樓值班。','我｜那個小女孩呢？','伊諾伸手抹掉玻璃上的灰。','伊諾｜我認得那只琴盒。走吧，飯要涼了。')},null,65,44)
+  chatAt('friend','伊諾',433,237,'伊諾｜這裡連根蔥都沒有，倒是有三個人忘了把傘帶回去。')
+  chatAt('rack','傘架',184,199,'三把傘都用銅線補過，握把上刻著同一口小鐘。')
+ }else if(p==='door'||p==='room')visit18(p,v,spot,chatAt)
+}
+function enterKitchen18(){
+ win().v.arrival=true
+ talk13('kitchen','@to-kitchen','@stove18','柚婆｜鞋子在門墊上蹭一蹭。伊諾，琴盒放高一點，別再掉進麵粉裡。','伊諾｜妳怎麼知道是我？','柚婆｜別人都會先問能不能進來。','我｜聽說半夜才吃得到的點心……','柚婆｜有啊。先幫個忙，六個人等著吃晚飯。兩份一提，照桌上的名牌放，放好就把蓋子扣上。')
+}
+function visit18(p,v,spot,chatAt){
+ if(p==='door'){
+  stage.hint=v.knock?'等門裡的腳步停下，再敲一下':'照門上的敲痕，輕敲兩下'
+  spot('knock','門上的敲痕',320,189,()=>{
+   tone(129,.2,.06,0,'triangle')
+   if(!v.knock){v.knock=true;stand18(279);wRefresh();return toast('裡面有腳步聲。再敲一下。')}
+   v.arrival=true
+   talk13('room','過了一會兒，門縫裡透出一線黃光。','@pass18','@to-room','鳴叔把飯盒放到桌上，掀起蓋子，用筷子在湯裡撥了兩下。','鳴叔｜嗯。今天總算沒放蔥。','伊諾｜我們在外面敲門，你聽得見嗎？','鳴叔｜第二下有聽見。第一下嘛，這張桌子先告訴我的。你把琴盒放下試試。','@case18','鳴叔把手掌貼在桌面上。湯碗裡起了一圈小小的波紋。','鳴叔｜手別抬起來。你也試試。','伊諾｜它最近只能轉一點點，再轉就卡住了。','鳴叔｜那就到卡住的地方停。再轉半圈好不好？')
+  },null,65,71)
+  chatAt('friend','伊諾',202,243,'伊諾｜琴盒裡有個零件，我一直想問問他。現在反而有點不敢。')
+  spot('back','回岔口',90,277,()=>finish18('east'),null,42)
+  return
+ }
+ const oldClock=()=>chatAt('clock','停住的鐘',526,111,'大鐘底下積了一層灰，只有鐘繩末端那一小段，被握得發亮。','鳴叔｜以前我每天都要拉它。現在坐在這裡，有時候手還是會伸過去。','伊諾｜你有沒有哪一次，明明到了時間，卻不想讓它響？','鳴叔看了他一眼，慢慢把鐘繩捲好。','鳴叔｜有。等哪天你們不趕著回宿舍，我再說給你們聽。')
+ const visit=accept=>{
+  v.accept=accept
+  talk13('end',...(accept?['我｜要不要一起吃？我們可以坐這邊。','鳴叔｜等一下，我找兩支湯匙。','@share18','伊諾｜你平常一個人，怎麼會有這麼多湯匙？','鳴叔｜上回來了三個修屋頂的。還有一個只肯用筷子喝湯。','我｜那喝得完嗎？','鳴叔｜所以他坐到了天亮。']:['我｜雨好像小了。我們趁現在把空盒送回去。','鳴叔｜好。昨天洗好的在右邊。等一下，差點忘了你們的。','@bun18','伊諾｜饅頭？我哥說這個白天吃不到。','鳴叔｜掰開看看。','饅頭中間藏著一小塊還熱著的黑糖。伊諾低頭咬了一口，燙得直吸氣。']), '鳴叔｜明天把琴盒帶回來。我得把那顆銅齒翻過來看看。','伊諾｜你會叫阿榆來嗎？','鳴叔｜你想跟他說的話，明天自己說。我可以陪你。','@cloth18','鳴叔把布角一個個理平，讓乾淨的那面朝外。小鐘正好落在你手心裡。','鳴叔｜布套留著。下次要是你們也忙到這麼晚，就拿它來裝早餐。','回去的路上，伊諾換了隻手抱琴盒。','伊諾｜明天，你能不能也陪我來？','我｜好。我在樓梯口等你。')
+ }
+ if(!v.tuned){
+  stage.hint='把琴盒右側的搖柄往下轉半圈'
+  const tune=()=>{
+   v.tuned=true
+   talk13(p,'@tune18','三聲過後，搖柄停住了。你的掌心卻還留著一點酥酥的感覺。',v.photo?'伊諾｜休息間那張照片裡，你修的就是這一只吧？':'伊諾｜你以前修過這只琴盒嗎？','鳴叔｜認得。底下有一道刮痕，當年我還想替她磨平。她說不能磨，摸到這裡就知道哪邊朝上。','伊諾把琴盒翻了過來，拇指停在那道刮痕上。','鳴叔｜先吃點東西吧。要留下來，就把凳子拉過來。急著回去的話，幫我帶走右邊那個空盒就好。')
+  }
+  spot('crank','搖柄',324,184,()=>toast('按住金色搖柄，往下拖到另一端。'),(x,y)=>y>218?tune():toast('還差一點，往下拖到弧線底端。'),38,41)
+ }else{
+  stage.hint='拉凳子陪鳴叔吃，或拿右邊的空盒先回去'
+  spot('sit','留下吃飯',157,248,()=>visit(true),()=>visit(true),44,36)
+  spot('empty','先回去',496,217,()=>visit(false),null,42,32)
+  chatAt('keeper','鳴叔',402,174,'鳴叔｜雨天我喜歡坐在這裡。雨打在屋頂，桌面也跟著輕輕動。')
+  chatAt('friend','伊諾',235,211,'伊諾｜那道刮痕一直都在。我以前怎麼沒發現？')
+ }
+ oldClock()
+}
+</script><script>'use strict'
+function bell18(x,y,s=1){
+ at15(x,y,s,()=>{
+  oval(0,-9,3,4,ink);oval(0,-1,8,9,gold);edge(-10,4,20,4,brass15);oval(0,10,3,2,gold)
+ })
+}
+function lunch18(x,y,s=1,lid=true){
+ at15(x,y,s,()=>{
+  edge(-31,-13,62,34,'#a5452b');box(-29,8,58,3,brass15)
+  edge(-33,-20,66,29,'#f5bc6c');box(-29,-17,58,21,'#7c392d')
+  if(lid){edge(-33,-22,66,27,'#2f7871');box(-30,-19,60,3,'#81c2a0');bell18(0,-9,.91)}
+  else{oval(-11,-7,16,9,ivory);oval(16,-6,10,8,'#da732f');for(let j=0;j<3;j++)oval(8+j*5,-11,4,5,'#8eac4d')}
+ })
+}
+function cloth18(x,y,s=1){
+ at15(x,y,s,()=>{
+  edge(-40,-28,80,56,'#1e587e')
+  for(let i=-37;i<40;i+=9)box(i,-26,3,52,'#5389b3')
+  for(let j=-24;j<26;j+=8)box(-38,j,76,2,'#9ed5d890')
+  edge(-19,-19,38,38,'#1c4670');bell18(0,0,1.3)
+ })
+}
+function palm18(x,y,dir,sleeve){
+ at15(x,y,1,()=>{
+  c.scale(dir,1)
+  edge(-67,-14,58,29,sleeve);edge(-21,-14,9,29,ivory);edge(-12,-10,24,21,'#efa570')
+  for(let i=0;i<4;i++)edge(7,-10+i*5,16-Math.abs(i-1)*3,6,'#ffcc91')
+  edge(-4,-16,16,9,'#ffbf8b')
+ })
+}
+function party18(x,y,face=1){
+ if(mode==='talk'){person('me',x,y,face);kitty(x-face*29,y+4,face,0,true)}
+}
+function dim18(bg,shade='#10133283'){
+ wPlate(c,bg);box(0,0,640,360,shade)
+}
+function hallway18(v,k,a){
+ if(k==='rain18')return drip17(.51+.48*a)
+ if(k==='entry18'||v.story?.lines[0]==='@rain18'&&!v.story.lines.slice(0,v.story.i+1).includes('@to-hall')){
+  dim18('dorm');edge(385,103,98,145,ink);box(390,109,88,135,'#ffbb59')
+  const t=k==='entry18'?a:v.story?.lines.slice(0,v.story.i).includes('@entry18')?1:0
+  wood15(388,108,90-55*t,138);oval(400,189,4,4,gold)
+  if(t){
+   const x=434-t*81
+   person('ino',x,250+t*14,-1,10*t)
+   const y=250+14*t
+   edge(x-22,y-21,13,10,brass15);edge(x-28,y-16,23,19,'#894631');bell18(x-16,y-7,.54)
+   for(const i of [0,1]){edge(x+7+9*i,y-18,8,12,'#64312f');edge(x+7+9*i,y-8,10,5,'#935432')}
+  }
+  party18(273,265);return
+ }
+ dim18('corridor','#080d30b5')
+ for(const x of [86,290,463]){
+  poly15([[x-16,239],[x+19,239],[x+76,328],[x-33,328]],'#070e29aa')
+  edge(x-14,65,28,179,'#282744');box(x-9,69,6,172,'#443c59');edge(x-21,226,42,21,'#473753')
+ }
+ for(let i=0;i<4;i++)oval(118+i*12,239-i*4,5,3,'#84a9ce')
+ const sec=k==='patrol18'?Math.min(6,(time-film13.t)):wClock,g=patrol18(sec),x=g.x+g.face*24
+ oval(x,260,47,23,'#ffc65088');softPool(x,256,56,29,'#ffcb64',.5)
+ at15(g.x,254,1,()=>{
+  c.scale(-g.face,1)
+  const im=imgs.enemy_armor_walk,w=im.naturalWidth/4
+  c.drawImage(im,w*(g.step%4),0,w,im.naturalHeight,-36,-73,72,75)
+  edge(-27,-43,6,13,brass15);edge(-33,-37,18,24,'#68312a')
+  edge(-31,-34,14,17,'#ffba44');box(-27,-32,6,13,ivory)
+  softPool(-24,-26,36,35,'#ffae47',.81)
+ })
+ const u=v.hide||82
+ if(k==='show18'){
+  person('ino',u+34+45*a,257+51*a,1,a*9)
+  party18(u,310)
+ }else{
+  person('ino',mode==='talk'?128:Math.max(46,player.x-62),289,1,mode==='talk'?0:player.m)
+  party18(77,303)
+ }
+ sign16(553,207,'廚房')
+}
+function steam18(x,y){
+ for(let i=0;i<16;i++){
+  const r=(i+time*6)%16
+  oval(x+Math.sin(r*.44+time)*5,y-r*2,3+r*.28,3,'#fffadc25')
+ }
+}
+function kitchen18(k,a){
+ dim18(3,'#64173424')
+ person('chef',445,240,-1);person('ino',210,257,1)
+ wood15(58,202,92,21);oval(104,201,33,5,ink)
+ edge(69,170,70,32,'#9d4333');box(76,173,9,26,'#d2753d');box(85,174,4,27,'#f4ba64')
+ for(const x of [58,132])edge(x,177,17,7,brass15)
+ oval(104,170,39,7,ink);oval(104,168,38,6,brass15);oval(103,165,31,5,'#ffce71')
+ edge(95,156,18,8,'#583138');steam18(100,155)
+ wood15(247,212,139,46);lunch18(286,210,.84,false);lunch18(346,210,.84,false)
+ edge(514,121,47,65,ivory)
+ for(let i=0;i<6;i++)box(522,130+7*i,28,2,'#774433')
+ bell18(539,176,.65)
+ party18(278,284)
+}
+function tray18(v,k,a){
+ dim18(3);wood15(30,60,580,260)
+ const bump=time-stage.bump<1.8,free=[0,1,2].find(i=>!v.served.includes(i))
+ for(let i=0;i<3;i++){
+  const y=102+i*57
+  edge(141,y-26,257,52,'#452832')
+  for(let j=0;j<2;j++){
+   const x=207+126*j
+   edge(x-58,y-21,116,42,'#f1cea0');text15(crew18[i*2+j],x-33,y+5,ink,13)
+   oval(x+18,y,30,17,'#b18d65');oval(x+18,y,28,15,'#fff4d7')
+   if(v.served.includes(i)){
+    const t=stage.lid===i&&!reduced18()?smoothStep((time-wStart)/.42):1
+    lunch18(x+18,y-14*(1-t),.78,t>.68)
+   }
+  }
+  if(free===i&&bump)palm18(112,y,1,'#bd783a')
+ }
+ edge(424,90,121,152,'#392336');oval(484,191,54,30,'#c14325')
+ softPool(484,189,64,62,'#ffbd44',.66)
+ lunch18(484,171,1.33);steam18(514,145)
+ if(free!=null){
+  const d=wDrag?.o.kind==='box'?wDrag:null,x=d?d.x:270,y=d?d.y:281
+  const shake=bump?5*Math.sin(22*(time-stage.bump)):0
+  edge(x-82,y-18,164,40,'#472c29')
+  for(const sign of [-1,1])lunch18(x+sign*(56+shake),y,.89,false)
+  edge(x-17,y-14,34,29,brass15);edge(x-10,y-9,20,18,'#512832')
+  if(v.pick)halo(x,y,39,'#83f5ff')
+ }else if(k!=='spoon18')text15('六張名牌，六份飯。',284,285)
+ if(k==='spoon18'){
+  const t=Math.sin(a*PI)
+  palm18(312+114*t,179,1,'#336b7e')
+  at15(528,93,1,()=>{
+   c.rotate(1.65-.62*t)
+   edge(-4,0,8,104,brass15);oval(0,109,15,21,ink);oval(0,109,13,19,'#eba353')
+  })
+  if(t>.97)star(431,169,9)
+ }
+ sign16(90,277,'‹ 廚房')
+}
+function pipe18(p,v){
+ dim18('corridor','#12102edb')
+ const left=p==='east',read=v.readings[p]
+ for(let i=0;i<2;i++){
+  const x=139+362*i,u=192+256*i,hot=left?!i:!!i
+  edge(x-48,154,96,124,'#351e31');wood15(x-44,160,88,114);oval(x+26,230,5,5,gold)
+  edge(u-11,51,22,89,'#bb6942');box(u-7,54,4,74,'#f4b062')
+  edge(Math.min(u,x)-10,125,74,19,'#c1784d');box(Math.min(u,x)-7,129,68,4,'#ffd18b')
+  edge(x-9,136,18,20,'#b16234');box(x-4,138,4,16,brass15)
+  oval(u,134,22,22,ink);oval(u,134,19,19,'#adb2b6');oval(u,134,9,9,'#68607b')
+  if(!hot)for(let j=0;j<5;j++)oval(u-7+j*4,86+j%3*11,2,4,'#abedff')
+  edge(x-36,177,72,26,ink);text15(hot?'供暖':'休息間',x,195)
+  if(read[i]){
+   edge(u-33,79,66,24,ink);text15(read[i]+' °C',u,96,hot?gold:'#8ae4ff',15)
+  }
+ }
+ const d=wDrag?.o.kind==='probe'?wDrag:null
+ at15(d?d.x:320,d?d.y:237,1,()=>{
+  edge(-11,-47,22,84,ivory);oval(0,32,15,15,ink);oval(0,32,12,12,'#ea4940')
+  const h=read[v.last]||0
+  box(-4,-39,8,70,'#aca4a6');box(-3,31-h,6,h,'#ea4940')
+  for(let j=0;j<8;j++)box(5,28-j*9,4,1,ink)
+  if(v.pick)halo(0,0,38,'#91ffff')
+ })
+ text15('測溫片',320,126);text15('‹　　›',320,144,gold,22)
+ if(left)sign16(90,277,'‹ 西廊')
+}
+function stage18(){
+ const {p,v}=win(),f=mode==='talk'?film13:null,k=f?.key||''
+ const a=f?smoothStep(reduced18()?1:(time-f.t)/f.d):0
+ const seen=key=>v.story?.lines.slice(0,v.story.i).includes('@'+key)
+ if(p==='hall')return hallway18(v,k,a)
+ if(p==='kitchen')return kitchen18(k,a)
+ if(p==='tray')return tray18(v,k,a)
+ if(p==='wrap'){
+  dim18(3);wood15(54,76,532,213)
+  lunch18(411,190,1.77)
+  const d=wDrag?.o.kind==='cloth'?wDrag:null
+  const t=k==='fold18'?a:seen('fold18')?1:0
+  cloth18(d?d.x:197+214*t,d?d.y:197-7*t-58*Math.sin(t*PI),1.48)
+  if(v.pick)halo(197,197,67,'#a6ffff')
+  if(t>.8){oval(400,145,13,8,'#729bd8');oval(422,145,13,8,'#729bd8')}
+  return
+ }
+ if(stage.table)return pipe18(p,v)
+ if(p==='rest'){
+  dim18('dorm');wood15(246,86,156,116);edge(261,100,126,86,'#efca8d')
+  c.save();c.filter='sepia(100%)';person('keeper',303,171,1);person('girl',348,171,-1,0,false,.78)
+  edge(312,151,25,21,'#6d3630');c.restore()
+  for(let i=0;i<3;i++){edge(166+i*13,175,7,61,['#6faabb','#863947','#e2a038'][i]);oval(169+i*13,174,6,5,brass15)}
+  edge(155,214,55,33,'#653628');person('ino',433,257,-1);sign16(90,277,'‹ 岔口');party18(258,269);return
+ }
+ if(p==='door'){
+  dim18('corridor','#0b1532bf')
+  const t=k==='pass18'?a:0
+  edge(241,64,160,194,ink);box(246,70,151,181,'#ffcb74')
+  wood15(248,70,146-106*t,183);bell18(318-59*t,120,1.7)
+  for(let i=0;i<2;i++)oval(309-48*t+i*16,187,5,8,v.knock&&i===0?gold:'#e5b286')
+  if(t){
+   const u=254+84*t
+   palm18(220+56*t,220,1,'#3e7490');palm18(465-77*t,214,-1,'#377860')
+   cloth18(u,210,1.08)
+  }else{person('ino',202,263,1);party18(265,287);sign16(90,277,'‹ 岔口')}
+  return
+ }
+ dim18('belfry','#180d24a6');softPool(335,205,245,180,'#ffc356',.38)
+ const sat=k==='share18'?a:seen('share18')?1:0
+ streak(528,96,528,164,'#c48a48',3);oval(528,166,5,6,gold)
+ person('keeper',402,207,-1,0,false,1.23);person('ino',234,235,1)
+ chair16(157+87*sat,274,1.05)
+ wood15(259,207,196,56);wood15(455,228,82,36);lunch18(404,206,.87,false);steam18(424,184)
+ const empty=k==='bun18'?a:seen('bun18')?1:0
+ if(empty<.6)lunch18(496,217,.8)
+ if(empty)for(let i=0;i<2;i++){oval(368+i*27-empty*154,200+empty*37,12,9,ink);oval(368+i*27-empty*154,199+empty*37,11,8,ivory)}
+ if(sat)for(let i=0;i<2;i++)at15(373-39*sat+20*i,227,sat,()=>{edge(-2,-5,5,22,ivory);oval(0,-8,5,7,ivory)})
+ if(mode==='talk'){
+  person('me',180+64*sat,271,1,0,false,1,null,'NE',false,sat===1?'sit':null)
+  kitty(149+54*sat,276,1,0,true)
+ }
+ const fall=k==='case18'?smoothStep(a*2):v.story?.lines.includes('@case18')&&!seen('case18')?0:1
+ at15(297,155+43*fall,1,()=>{
+  edge(-28,-20,55,38,'#803e35');edge(-24,-16,46,30,'#ae6531');bell18(0,0)
+  const t=k==='tune18'?a:v.tuned?1:wDrag?.o.kind==='crank'?limit17((wDrag.y-181)/53,1):0
+  const x=27+23*Math.sin(t*PI),y=7-23*Math.cos(t*PI)
+  if(!v.tuned&&mode==='play')for(let i=0;i<9;i++)oval(27+23*Math.sin(i*.39),7-23*Math.cos(i*.39),2,2,ivory)
+  streak(27,7,x,y,brass15,4);oval(x,y,8,8,ink);oval(x,y,6,6,gold)
+ })
+ if(k==='case18'||k==='tune18'){
+  const pulse=k==='case18'?Math.max(0,(a-.5)*2):Math.min(1,Math.max(0,(time-f.t-.8)/1.65))*3%1
+  c.save();c.globalAlpha=1-pulse
+  for(let i=0;i<3;i++){c.strokeStyle=ivory;c.beginPath();c.ellipse(402,202,6+i*5+pulse*13,3+i*2+pulse*5,0,0,PI*2);c.stroke()}
+  c.restore()
+  at15(373,221,1,()=>palm18(0,0,-1,'#1e664d'))
+ }
+ if(k==='cloth18'){
+  cloth18(360-39*a,196,1.5-a*.45)
+  palm18(265+46*a,196,1,'#236041');palm18(449-92*a,197,-1,'#236041')
+ }
+}
+function overlay18(){
+ const {p,v}=win()
+ if(mode==='play'){
+  for(const o of scene){
+   if(guideUntil>time)halo(o.x,o.y-20,27,'#8bedff')
+   if(!stage.table&&!['back','exit'].includes(o.kind)&&(wClock<5||guideUntil>time||hoveredId===o.id||save.tags))tooltip12(o.name,o.x,o.y-65)
+   if(o===scene[0]&&!wDrag&&(!stage.table||o.kind==='cloth'||o.kind==='probe'))star(o.x-20,o.y-39+3*Math.sin(time*3),4)
+  }
+  return
+ }
+ if(mode!=='talk'||!film13||!v.story)return
+ const {key:k,line,t,d,next}=film13,who=line.split('｜')[0]
+ const still=reduced18(),q=still?1:Math.min(1,(time-t)/d),a=smoothStep(q)
+ const target=scene.find(o=>o.kind===v.focus)
+ const u=({hall:{我:107,伊諾:128},kitchen:{我:278,柚婆:445,伊諾:210},room:{鳴叔:402,伊諾:233,我:202},rest:{伊諾:433}})[p]?.[who]
+ let [x,y,z]=stage.table?[320,180,1]:[u||311,p==='hall'?260:214,u?1.71:1.27]
+ if(p==='hall'&&v.story.lines[0]==='@rain18'&&!v.story.lines.slice(0,v.story.i+1).includes('@to-hall'))[x,y,z]=[who==='我'?273:365,219,1.64]
+ if(target)[x,y,z]=[target.x,target.y-16,1.96]
+ const spots={rain18:[320,185,1.24],entry18:[409-66*a,223,1.81],patrol18:[patrol18(Math.min(6,time-t)).x,228,1.41],show18:[v.hide+42,270,1.61],stove18:[109+277*a,194,1.83],spoon18:[421,173,2.13],fold18:[197+214*a,180,1.4],pass18:[249+130*a,187,2.11],case18:[316,190,2.23],tune18:[335,204,2.38],share18:[269+56*a,212,1.86],bun18:[380-150*a,216,1.99],cloth18:[362-27*a,199,2.45],wide:[320,180,1]}
+ if(spots[k])[x,y,z]=spots[k]
+ if(k.startsWith('to-')){x=320;y=180;z=1;box(0,0,640,360,'rgba(10,17,40,'+.75*(1-a)+')')}
+ const old=cam13||{x:320,y:180,z:1,t:time-.02}
+ const m=still||k==='wide'&&q===1?1:1-Math.exp(-Math.max(.001,time-old.t)*4)
+ x=old.x+(x-old.x)*m;y=old.y+(y-old.y)*m;z=old.z+(z-old.z)*m;cam13={x,y,z,t:time}
+ if(z>1.003){
+  winterLens.getContext('2d').drawImage(W,0,0)
+  frameCamera(winterLens,Math.max(320/z,Math.min(640-320/z,x)),Math.max(180/z,Math.min(360-180/z,y)),z)
+ }
+ if(k&&q>=1)next()
+}
 </script><script>'use strict';
 let mode='title',save,player,cat,near,hoveredId=null,steps=[],keys={},scene=[],routeTo=null,bookTimer,toastTimer,lastT=0,labels='',seq=0,abort=null,waitKey=null;
 let revealStart=-10,guideUntil=0,castUntil=0,sitting=null,floorSit=null,besAct=null,bubbles=[],npcPos={},benchVisit=null,benchVisitIdx=0,pendingReward=null;
@@ -9684,7 +10105,7 @@ const scenes=[
 scenes.push(roomObjects,westObjects,corridorObjects,towerObjects,lessonObjects,landingObjects,...fallObjects,...winterNames.map(()=>[]))
 const blocks=[[[112,271,19,8],[444,302,37,8]],[[245,233,41,12],[426,190,40,15],[530,258,36,8],[194,166,10,7]],[[529,248,37,9],[118,243,9,6]],[[320,206,62,23],[487,258,74,19],[138,258,74,19],[146,187,9,6]]]
 function walk(n,x,y){
- if((n===15&&active13()||n===16&&active14()||n===17&&active15()||n===19&&active17()||n===18&&active16()))return x>=30&&x<=598&&y>=246&&y<=320
+ if((n===15&&active13()||n===16&&active14()||n===17&&active15()||n===20&&active18()||n===19&&active17()||n===18&&active16()))return x>=30&&x<=598&&y>=246&&y<=320
  if(n>=10)return x>=24&&x<=610&&y>=(n===12?257:196)&&y<=322
  if(n===9)return x>=29&&x<=611&&y>=201&&y<=324
  if(n===8)return x>=28&&x<=612&&y>=219&&y<=324
@@ -9925,7 +10346,7 @@ function world(t){
   if(elapsed>=dur)after()
   requestAnimationFrame(world);return
  }
- if(mode==='play'&&!((active12()||active13()||active14()||active15()||active17()||active16())&&stage.table))update(dt)
+ if(mode==='play'&&!((active12()||active13()||active14()||active15()||active18()||active17()||active16())&&stage.table))update(dt)
  else if(mode==='corridorCut')updateCorridorBattle?.(dt)
  if(mode==='title'){requestAnimationFrame(world);return}
  let guideActive=guideUntil>0&&time<guideUntil
@@ -9942,7 +10363,7 @@ function world(t){
   if(o.id==='elin'||(sitting&&o.id==='bench'))continue
   let h=heights[o.id]||44,x=p.x,y=p.y-h-2
   let isHover=(hoveredId===o.id)
-  if(!active12()&&!active13()&&!active14()&&!active15()&&!active17()&&!active16()&&(isHover||save.tags)){
+  if(!active12()&&!active13()&&!active14()&&!active15()&&!active18()&&!active17()&&!active16()&&(isHover||save.tags)){
    html+='<span data-ref="'+o.id+'" class="tag '+(isHover?'hovered':'')+'" style="left:'+x/6.4+'%;top:'+y/3.6+'%">'+label(o)+'</span>'
   }
  }
@@ -9952,7 +10373,7 @@ function world(t){
  if(html!==labels){labelsBox.innerHTML=html;labels=html}
  let isCasting=mode==='beacon'||castUntil>0&&time<castUntil&&!player.m&&!sitting&&!floorSit
  let pPose=isCasting?'cast':(besAct&&besAct.type==='pet'?'pet':null)
- if((active12()||active13()||active14()||active15()||active17()||active16())&&(stage.table||mode==='talk')||save.n>=14&&(mode==='talk'||save.n===30&&win().p===6)){
+ if((active12()||active13()||active14()||active15()||active18()||active17()||active16())&&(stage.table||mode==='talk')||save.n>=14&&(mode==='talk'||save.n===30&&win().p===6)){
   // The dialogue camera or the framed photo draws the party.
  }else if(sitting){
   // prop_bench.png faces down-left (SW); seat both player & Bes facing SW squarely against the backrest!
@@ -10057,7 +10478,7 @@ function tone(freq,duration=.32,vol=.035,delay=0,type='sine'){
 }
 function awaken(){try{audio??=new AudioContext();if(audio.state==='suspended')audio.resume()}catch{}}
 function soundOn(){sound=!sound;if(sound){awaken();tone(523)}if(mode==='title')title();else hud()}
-setInterval(()=>{if((active13()||active14()||active15()||active17()||active16())&&mode==='talk'||active12()&&quiet12()||!audio||!sound||document.hidden||['night','out'].includes(feast?.stage)||mode==='black')return
+setInterval(()=>{if((active13()||active14()||active15()||active18()||active17()||active16())&&mode==='talk'||active12()&&quiet12()||!audio||!sound||document.hidden||['night','out'].includes(feast?.stage)||mode==='black')return
  let tune=[0,7,12,16,14,7,12,7,-3,4,9,12,16,14,9,4,-5,2,7,11,9,7,2,7,-7,0,5,9,12,7,5,0],i=track++%32,f=196*2**(tune[i]/12)
  tone(f,1.28,.016);if(i%4===0)tone(f/2,2.3,.012,0,'triangle')
 },490)
@@ -10181,7 +10602,7 @@ function hud(){
  const bagThumb=(imgs.ui_icon_bag&&imgs.ui_icon_bag.src)||'assets/ui_icon_bag.png';
  const besThumb=(imgs.ui_icon_bes&&imgs.ui_icon_bes.src)||'assets/ui_icon_bes.png';
  H.innerHTML=
-  '<div class="box" id="status" title="點一下或按 M 施展星光" style="cursor:pointer" onclick="castStarlight()"><b>'+(active12()||active13()||active14()||active15()||active17()||active16()?stage.title:names[save.n])+'</b>　<small>'+(active12()?stage.clock:save.n>=14?wDate(save):save.n>=10?fallDates[save.n-10]:save.morning?(save.n===9?'9/2　10:00':save.lesson?'9/2　09:00':save.tower?'9/2　08:00':save.n===6||save.west?'9/2　07:20':save.morning.solved?'9/2　07:00':save.morning.hall?'9/2　06:35':'9/2　06:10'):clock[save.n])+'</small><br><em>✦ 魔力　'+Math.floor(save.mpCur??save.mp)+' / '+save.mp+'</em></div>'+
+  '<div class="box" id="status" title="點一下或按 M 施展星光" style="cursor:pointer" onclick="castStarlight()"><b>'+(active12()||active13()||active14()||active15()||active18()||active17()||active16()?stage.title:names[save.n])+'</b>　<small>'+(active12()?stage.clock:save.n>=14?wDate(save):save.n>=10?fallDates[save.n-10]:save.morning?(save.n===9?'9/2　10:00':save.lesson?'9/2　09:00':save.tower?'9/2　08:00':save.n===6||save.west?'9/2　07:20':save.morning.solved?'9/2　07:00':save.morning.hall?'9/2　06:35':'9/2　06:10'):clock[save.n])+'</small><br><em>✦ 魔力　'+Math.floor(save.mpCur??save.mp)+' / '+save.mp+'</em></div>'+
   '<button id="menuBtn" onclick="options()">☰ 選單</button>'+
   '<div id="wheel" aria-label="快捷輪盤">'+
    '<svg viewBox="0 0 120 120">'+
@@ -10210,7 +10631,7 @@ function hud(){
    '</svg>'+
   '</div>'+
   (save.morning?'<button id="dayGoal" onclick="jump()">✧ '+goal()[1]+'　›</button>':'')+
-  (near&&!floorSit&&!sitting&&!active12()&&!active13()&&!active14()&&!active15()&&!active17()&&!active16()?'<button class="main" id="prompt" onclick="interact(near.id)">E　'+label(near)+'</button>':'')
+  (near&&!floorSit&&!sitting&&!active12()&&!active13()&&!active14()&&!active15()&&!active18()&&!active17()&&!active16()?'<button class="main" id="prompt" onclick="interact(near.id)">E　'+label(near)+'</button>':'')
 }
 function modal(kind,html,back=null){mode=kind;hoveredId=window.hoveredId=null;steps=[];keys={};routeTo=null;waitKey=null;abort=back;seq++;H.hidden=labelsBox.hidden=true;M.className=kind;M.innerHTML=html;if(player)player.m=cat.m=0}
 function resume(){feast=null;if(pendingReward)return showItemPopup(resume);mode='play';M.innerHTML='';M.className='';abort=waitKey=null;H.hidden=labelsBox.hidden=false;persist();hud()}
@@ -11103,7 +11524,7 @@ window.onkeydown=e=>{
  }
  if(armorActive()&&mode==='play'&&k==='escape')return armorPause()
  if(k==='escape'&&abort)return abort()
- if(k===' '||k==='enter'||k==='e'){if(waitKey){e.preventDefault();return waitKey()}if(mode==='play'&&near){e.preventDefault();return interact(near.id)}}
+ if(k===' '||k==='enter'||k==='e'){if(waitKey){e.preventDefault();return waitKey()}if(mode==='play'&&near){e.preventDefault();if(active18()&&stage.safeUntil>time)return;return interact(near.id)}}
  if(mode!=='play')return
  if(sitting&&['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','escape'].includes(k)){standUpFromBench();toast('你拍拍衣角站了起來。');if(k==='escape')return}
  if(floorSit&&['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','escape'].includes(k)){floorSit=null;toast('你站了起來。');if(k==='escape')return}
