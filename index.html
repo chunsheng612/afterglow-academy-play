@@ -2718,6 +2718,7 @@ function plan3(){
  }
 }
 function paintStory3(now){
+ if(['class6','letter6','demo6'].includes(shot3.scene))return lessonStory6(now,shot3)
  if(['tower','scope5'].includes(shot3.scene))return towerStory(now,shot3)
  if(shot3.scene==='west'||shot3.scene==='bench')return westStory(now,shot3)
  const {scene:s,born,line,beat,name}=shot3
@@ -4407,12 +4408,13 @@ function enterLesson(){
  if(!save.replay)save.lessonEntry=JSON.parse(JSON.stringify(save))
  save.lesson={};save.hold=false;save.mpCur??=save.mp
  place(8,174,265);cat=actor(145,275)
- lessonMovie(false,()=>say(['九點鐘，你和 Bes 跟著伊諾、莉亞走進玻璃花房。你把剛寫好的合照夾在手冊裡，生怕弄皺了。','伊諾｜我以為第一堂魔法課會教我們怎麼飛。怎麼連張椅子都沒有？','窗邊的女人捲起袖子，從紅郵筒底下抽出一大把信。','唐老師｜我姓唐。這些信是今天要搭船去白石港的。平常太陽一照到郵筒，它就會開口。','她指指窗外。屋簷把整座郵筒遮在陰影裡。','唐老師｜秋天一到，光就照不到那裡了。今天誰能幫忙，讓大家的信都趕得上船？']))
+ lessonMovie(false,()=>say(['九點鐘，你和 Bes 跟著伊諾、莉亞走進玻璃花房。你把剛寫好的合照夾在手冊裡，生怕弄皺了。','伊諾｜我以為第一堂魔法課會教我們怎麼飛。怎麼連張椅子都沒有？','窗邊的女人捲起袖子，從紅郵筒底下抽出一大把信。','唐老師｜我姓唐。這些信是今天要搭船去白石港的。平常太陽一照到郵筒，它就會開口。','她指指窗外。屋簷把整座郵筒遮在陰影裡。','唐老師｜秋天一到，光就照不到那裡了。今天誰能幫忙，讓大家的信都趕得上船？'],resume,'class6'))
 }
 function lessonGoal(d){
  if(d.complete)return ['tutor','下課了 · 找唐老師去湖畔郵站']
  if(!d.met)return ['tutor','向唐老師報到']
  if(!d.trained)return ['optics','在鏡台練習引光術']
+ if(d.open)return ['mailbox','回郵筒替家書留下記號']
  if(!d.sorted)return ['pigeonholes','去分信櫃找白石港的信']
  return ['mailbox','點亮郵筒上的星燈']
 }
@@ -4429,7 +4431,7 @@ function lessonBackground(){
 function lessonMovie(post,after){
  $('toast').style.opacity=0
  const finish=()=>{if(!voyage?.lesson)return;voyage=null;after()}
- modal('voyage','<div class="chapter"><small>'+(post?'白石港　·　早班郵船':'第六章　·　九月二日　09:00')+'</small><h2>'+(post?'趕上了！':'寄往白石港的光')+'</h2></div><button>略過動畫 ›</button>',finish)
+ modal('voyage','<div class="chapter" style="left:4%;right:auto"><small>'+(post?'白石港　·　早班郵船':'第六章　·　九月二日　09:00')+'</small><h2>'+(post?'趕上了！':'寄往白石港的光')+'</h2></div><button>略過動畫 ›</button>',finish)
  voyage={lesson:true,post,after:finish,start:performance.now(),reduced:matchMedia('(prefers-reduced-motion: reduce)').matches}
  waitKey=finish;M.querySelector('button').onclick=finish
 }
@@ -4454,6 +4456,7 @@ function lessonFilm(t,post){
    for(let k=0;k<15;k++){box(-15+k,-10+k*.7,2,2,'#c99258');box(14-k,-10+k*.7,2,2,'#c99258')}
    oval(0,2,3,3,'#bc3830');c.restore()
   }
+  if(!voyage.reduced)push3(582-270*smoothStep(t/2.7),166,1.35,1-smoothStep((t-2.55)/1.35))
  }else box(0,0,640,360,'rgba(13,21,42,'+(1-smoothStep(t/.8))+')')
 }
 function lessonInteract(id){
@@ -4461,38 +4464,37 @@ function lessonInteract(id){
  if(id==='glassDoor'){place(3,382,292);return resume()}
  if(id==='breeze'){
   d.window=true;persist()
-  return say(['湖面上有個小黑點。你瞇起眼睛，看見碼頭邊的船夫正把一只空郵袋撐開。','你把手伸出窗外，陽光照得手背暖暖的。縮回屋簷下，手上的光斑就不見了。','Bes 已經把身體挪到地板上唯一一小塊曬得到太陽的地方。'])
+  return say(['湖面上有個小黑點。你瞇起眼睛，看見碼頭邊的船夫正把一只空郵袋撐開。','你把手伸出窗外，陽光照得手背暖暖的。縮回屋簷下，手上的光斑就不見了。','Bes 已經把身體挪到地板上唯一一小塊曬得到太陽的地方。'],resume,'class6')
  }
  if(id==='ino'&&d.complete)return training()
- if(id==='ino')return say([d.complete?'伊諾｜我還是沒跟我媽說那兩副盔甲的事。下次她來，我帶她去看。':d.trained?'伊諾｜剛才我只轉了一點點，牆上的光就跑了好遠。莉亞還以為我故意照她的鞋子。':'伊諾從口袋掏出一封鼓鼓的信。「裡面是三塊餅乾，給我媽的。你覺得寄回去，她會不會發現是她自己烤的？」'])
+ if(id==='ino')return say([d.trained?'伊諾｜剛才我只轉了一點點，牆上的光就跑了好遠。莉亞還以為我故意照她的鞋子。':'伊諾從口袋掏出一封鼓鼓的信。「裡面是三塊餅乾，給我媽的。你覺得寄回去，她會不會發現是她自己烤的？」'],resume,'class6')
  if(id==='lia'){
   if(d.complete&&!d.confided)return say(['莉亞把鉛筆夾回手冊裡。「我後來寫了我有點想家。寫完以後，心裡倒是輕鬆了一點。」'])
   if(d.confided)return say([d.complete?'莉亞｜我最後把那句話留下來了。謝謝你。':'莉亞把信摺好，這次沒有再拆開。'])
-  return say(['莉亞拿橡皮擦在紙上來回擦。薄薄的信紙快破了。','莉亞｜我想寫「我有點想家」。可是媽媽看見了，大概整晚都睡不好。','我｜我寫了我交到朋友了。可是我也很想家。兩句都是真的啊。','莉亞停了一下，把橡皮擦收回口袋。'],()=>{d.confided=true;save.mem.push('第一堂課，莉亞和我說起想家的事。');resume()})
+  return say(['莉亞拿橡皮擦在紙上來回擦。薄薄的信紙快破了。','莉亞｜我想寫「我有點想家」。可是媽媽看見了，大概整晚都睡不好。','我｜我寫了我交到朋友了。可是我也很想家。兩句都是真的啊。','莉亞停了一下，把橡皮擦收回口袋。'],()=>{d.confided=true;save.mem.push('第一堂課，莉亞和我說起想家的事。');resume()},'letter6')
  }
  if(id==='tutor'&&d.complete)return choose('唐老師',save.landing?'「回郵站的話，走窗外那條石階就到了。」':'「聽見汽笛了嗎？郵船停在湖心，船尾掛了面白旗。走，我帶你們下去看看。」',[['留在花房',resume],['去湖畔郵站',enterLanding,true]])
  if(id==='tutor'){
   if(d.met)return say([d.trained?'唐老師｜鏡子能把光送到轉角後面。遇到兩個轉角，就一面一面調。':'唐老師｜到右邊的鏡台，把杖尖放在銅座上。先試著讓光點碰到上方那顆星。'])
-  return say(['唐老師把一根短短的銅管擺到鏡台上。「先把杖尖靠在這裡，手就不會抖了。」','她用自己的法杖輕輕一點。一道細光落在鏡子上，天花板跟著亮起一個小圓點。','唐老師｜這叫引光術。用一點魔力，就能從杖尖送出一道光。','你伸手想去推那條亮線。光落在掌心，你的手背卻還是暗的。','唐老師笑了。「想讓它轉彎，得靠鏡子。來，換你。」'],()=>{d.met=true;resume()})
+  return say(['唐老師把一根短短的銅管擺到鏡台上。「先把杖尖靠在這裡，手就不會抖了。」','她用自己的法杖輕輕一點。一道細光落在鏡子上，上方的玻璃窗跟著亮起一個小圓點。','唐老師｜這叫引光術。用一點魔力，就能從杖尖送出一道光。','我｜老師，你的杖尖明明朝著右邊，光怎麼會跑到窗戶上？','唐老師｜看見光在鏡子上轉了個彎嗎？你到右邊的鏡台，點一下自己的杖尖試試。','我｜要是照歪了呢？','唐老師｜光先留著。你慢慢轉鏡子，看看牆上的亮點往哪裡跑。'],()=>{d.met=true;resume()},'demo6')
  }
  if(id==='pigeonholes')return d.sorted?say(['蓋著藍色船印的信已經分好了。伊諾的信封上多了一小塊奶油漬。']):sortPost()
  if(id==='optics'){
   if(!d.met)return say(['鏡台上刻著一小行字。「第一次使用，請先找唐老師。」'])
-  return d.trained?choose('自由練習','你可以把星燈換個位置，再試一次。',[['先離開',resume],['上方星燈',()=>lightBench(0)],['下方星燈',()=>lightBench(2)]]):lightBench(0)
+  return lightBench(0)
  }
  if(id==='mailbox'){
-  if(d.complete)return choose('飛翼郵筒','投信口吐出一張小紙條。「早班信件已送上船。」',[['收好紙條',resume],['再練雙鏡',()=>lightBench(1),true]])
+  if(d.complete)return lightBench(1)
+  if(d.open)return stamp6()
   if(!d.trained||!d.sorted)return say([!d.trained?'郵筒上有兩面小鏡子。先到旁邊的鏡台練習怎麼引光吧。':'唐老師｜等一下，還有兩封去白石港的信在分信櫃裡。幫我一起帶過來好嗎？'])
-  return lightBench(1)
+  return say(['伊諾把信壓在胸前。信封裡傳來一聲脆響。','伊諾｜完了，餅乾碎了。你先別笑，幫我看看這兩面鏡子。','莉亞｜光得先到上面那面，再轉去右邊。你顧下面，我幫你看上面。'],()=>lightBench(1),'class6')
  }
 }
 function sortPost(){
  let found=0,wrong=-1
- const {v,pt,draw}=mini('分信櫃','從有船錨的那一格出發，依照便條找出兩封要去白石港的信。',159,[['先離開',resume]])
- const render=()=>{
-  $('hint').textContent=found?'第二封：從第一封的位置，往左三格，再往上一格。':'第一封：從船錨往右兩格，再往下一格。'
-  if(wrong>=0)$('hint').textContent+=' 這格是別的港口，再試試。'
-  draw(()=>{
+ const view=detailView3('分信櫃',174,165,'從船錨往右兩格，再往下一格，找出第一封信。',render)
+ view.help=['伊諾','船錨是起點，隔壁才是第一格。','第一封在下面那排。點信封就能抽出來。','第二封從第一封的位置出發，先往左三格，再往上一格。']
+ function render(now){
    c.imageSmoothingEnabled=false
    if(imgs.mg_post_sort&&imgs.mg_post_sort.naturalWidth){
     c.drawImage(imgs.mg_post_sort,0,0,420,159)
@@ -4506,28 +4508,40 @@ function sortPost(){
     edge(x,y,76,45,'#9e6033');box(x+4,y+4,68,36,wrong===i?'#8a4438':'#2c2026')
     box(x+4,y+4,68,2,'#191015')
     if(i===6){bayerGlow(x+38,y+22,22,gold,.20,2);westText('⚓',x+38,y+30,gold,23);continue}
-    if(found&&i===13){bayerGlow(x+38,y+22,20,gold,.28,2);star(x+38,y+22,9,gold);continue}
+    if(found&&(i===13||found===2&&i===5)){bayerGlow(x+38,y+22,20,gold,.28,2);star(x+38,y+22,9,gold);continue}
     edge(x+18,y+10,40,24,'#ffebbe')
     for(let k=0;k<20;k++){box(x+18+k,y+10+k*.6,1,2,'#c38048');box(x+57-k,y+10+k*.6,1,2,'#c38048')}
     oval(x+38,y+24,4,4,'#b74229')
    }
    miniScanShade(420,159,.045)
    miniVignette(420,159,.26)
-   drawMiniRim(0,0,420,159)
-  })
+   if(found===2){
+    const a=view.still?1:smoothStep((now-view.done)/800)
+    for(let i=0;i<2;i++)at15(51+237*i+(1-2*i)*80*a,79+i*48-27*a,1+.7*a,()=>{
+     c.rotate(i?.15:-.16);edge(-23,-14,46,28,'#ffeabe');westText('⚓',0,7,'#245882',19)
+    })
+   }
  }
- v.onpointerdown=e=>{
-  const {x,y}=pt(e),col=Math.floor((x-13)/79),row=Math.floor((y-9)/48)
+ view.down=({x,y})=>{
+  const col=Math.floor((x-13)/79),row=Math.floor((y-9)/48)
   if(col<0||col>4||row<0||row>2)return
   const i=row*5+col
-  if(i!==(found?5:13)){wrong=i;tone(210,.1);return render()}
+  if(i!==(found?5:13)){
+   wrong=i;tone(210,.1)
+   view.hint=found?'從剛才的星號往左三格，再往上一格。':'從船錨往右兩格，再往下一格。'
+   return
+  }
   tone(720,.2);wrong=-1
-  if(!found){found=1;return render()}
+  if(!found){found=1;view.hint='從第一封留下的星號往左三格，再往上一格。';return}
+  found=2;view.done=performance.now()
+  abort=null
+  complete3(view,finish,'兩枚藍色船印，都是去白石港的。',1250)
+ }
+ function finish(){
   save.lesson.sorted=true
   reward('sorting','船錨郵票','從船錨找到第一封信，再從那個位置找出第二封。',1,'相對位置')
-  say(['兩封信背面都有一枚藍色船印。其中一封歪歪扭扭地寫著「給爸爸」。','伊諾把餅乾信封從底下抽走。「這封放最上面，才不會壓壞別人的信。」'])
+  say(['兩封信背面都有一枚藍色船印。其中一封歪歪扭扭地寫著「給爸爸」。','伊諾把餅乾信封從底下抽走。「這封放最上面，才不會壓壞別人的信。」'],resume,'letter6')
  }
- render()
 }
 
 // Rays and finite, two-sided mirror segments share the same geometry as the drawing.
@@ -4557,65 +4571,83 @@ function traceLessonRay(origin,mirrors,target,dx=1,dy=0,right=410,bottom=193,tol
 }
 function lightBench(stage){
  const d=save.lesson,dual=stage===1,low=stage===2
- const origin={x:54,y:low?54:145},target=dual?{x:368,y:47}:{x:206,y:low?164:32}
- const mirrors=dual?[{x:151,y:145,a:7*PI/12},{x:151,y:47,a:7*PI/12}]:[{x:206,y:origin.y,a:PI/2}]
- let live=false,ray=null,drag=null,attempts=0
- const {v,pt,draw}=mini(dual?'飛翼郵筒 · 兩道轉角':'引光術 · 鏡台','施放後，點一下鏡子轉一格，或拖動鏡面。把光送進金色星燈。',202,[['離開',resume],['施放引光術　−1',cast,true]])
- v.style.touchAction='none'
- const action=$('acts').lastElementChild
+ const origin={x:61,y:low?42:112},target=dual?{x:363,y:38}:{x:206,y:low?128:30}
+ const mirrors=dual?[{x:155,y:112,a:7*PI/12},{x:155,y:38,a:7*PI/12}]:[{x:206,y:origin.y,a:PI/2}]
+ let live=false,ray=null,drag=null,started=0,lastTick=0
+ const view=detailView3(dual?'飛翼郵筒 · 雙鏡引光':'引光術 · 練習鏡台',dual?575:454,165,'點左邊發光的杖尖施法，消耗 1 點魔力。',paint)
+ view.help=['唐老師','點主角手中的光點。光照偏了也不用再施法。','拖動鏡子兩端的銅釘。也可以點一下轉一格。',dual?'先讓下面的光往上走，再轉上面的鏡子。':low?'讓鏡子左邊高、右邊低。':'讓鏡子左邊低、右邊高。']
+ const path=()=>traceLessonRay(origin,mirrors,target,1,0,410,151,11)
+ const reached=r=>r?.lit&&(!dual||r.hits.length===2)
  function cast(){
-  if(live)return check()
-  if((save.mpCur??save.mp)<1){$('hint').textContent='魔力還不夠。先離開鏡台休息一下，等魔力恢復。';return}
+  if(live){view.hint='光還在。直接調鏡子，不會多耗魔力。';return}
+  if((save.mpCur??save.mp)<1){view.hint='魔力還不夠，退後休息一下，等魔力恢復。';tone(165,.13);return}
   save.mpCur=(save.mpCur??save.mp)-1;live=true;persist()
-  action.textContent=dual&&!d.complete?'打開投信口':'點亮星燈'
-  tone(660,.45);tone(990,.45,.1,.12);paint()
+  started=performance.now()
+  view.hint=dual?'先轉下面那面鏡子，讓光往上走。':'拖鏡面轉向，或點一下轉一格。光要照進星燈。'
+  tone(440,.23,.025);tone(660,.45,.032,.08);tone(990,.5,.024,.19)
  }
  function check(){
-  if(!ray.lit||dual&&ray.hits.length<2){
-   attempts++
-   $('hint').textContent=dual&&ray.hits.length<2?'莉亞｜先讓下面那面鏡子把光送到上面。':attempts>1?'唐老師｜鏡面轉一格，反射光會轉兩格。看看短虛線兩側的光。':'光還沒照到星燈。繼續轉鏡子就好，不用再施放。'
-   tone(180,.16);return
-  }
-  tone(784,.55);tone(1047,.55,.04,.16)
+  ray=path()
+  if(!reached(ray))return
+  view.done=performance.now()
+  abort=null
+  complete3(view,finish,dual?'光繞過兩個轉角，投信口打開了！':'星燈亮了！你把手放開，光還穩穩照著。',1700)
+  tone(1175,.65,.023,.42)
+ }
+ function finish(){
   if(!dual&&!d.trained){
    d.trained=true;save.skills??={};save.skills.ray=true
    save.mem.push('在玻璃花房學會引光術。鏡面轉一點，牆上的光斑就移了一大截。')
    reward('prismPin','銀鏡別針','第一堂魔法課。把袖子別好，鏡子才不會照到自己的手。',1,'轉鏡追光')
-   return say(['星燈亮了。你把手從鏡架上移開，光還穩穩地照著那顆星。','我｜我才轉一點，光怎麼跑那麼遠？','唐老師｜讓杖尖別動。鏡面轉一格，反射出去的光就會轉兩格。等一下可以再試。','唐老師把一枚銀鏡別針別上你的袖口。「你學會引光術了。郵筒那裡有兩面鏡子，換你帶大家做一次。」'])
+   return say(['星燈亮了。你把手從鏡架上移開，光還穩穩地照著那顆星。','我｜我才轉一點，光怎麼跑那麼遠？','唐老師｜讓杖尖別動。鏡面轉一格，反射出去的光就會轉兩格。等一下可以再試。','唐老師把一枚銀鏡別針別上你的袖口。「你學會引光術了。郵筒那裡有兩面鏡子，換你帶大家做一次。」'],resume,'class6')
   }
-  if(dual&&!d.complete)return sendLetters()
+  if(dual&&!d.complete){d.open=true;persist();return sendLetters()}
   resume();toast('星燈亮了！可以再換個位置練習。')
  }
  function line(x1,y1,x2,y2,col,width){
   c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle=col;c.lineWidth=width;c.stroke()
  }
- function paint(){
-  ray=live?traceLessonRay(origin,mirrors,target):null
-  const ready=ray?.lit&&(!dual||ray.hits.length>=2)
-  $('hint').textContent='魔力 '+Math.floor(save.mpCur??save.mp)+' / '+save.mp+'　'+(!live?'每次施放消耗 1 點。':ready?'星燈有反應了！'+(dual&&!d.complete?'按「打開投信口」。':'按「點亮星燈」。'):'轉鏡不會再扣魔力。')
-  draw(()=>{
+ function paint(now){
+  ray=live?path():null
+  const ready=reached(ray),age=(now-started)/1000
+  const q=view.next?(view.still?1:smoothStep((now-view.done)/930)):0
+  const rise=live&&!view.still?Math.sin(PI*smoothStep(age/.34)):0
    c.save()
    c.imageSmoothingEnabled=false
    if(imgs.mg_light_bench&&imgs.mg_light_bench.naturalWidth){
-    c.drawImage(imgs.mg_light_bench,0,0,420,202)
-    box(0,0,420,202,'rgba(8,18,32,0.16)')
+    c.drawImage(imgs.mg_light_bench,0,0,420,159)
+    box(0,0,420,159,'rgba(8,18,32,0.16)')
    }else{
-    box(0,0,420,202,'#815432');box(4,4,412,194,'#d3a559');box(7,7,406,188,'#0e2439')
+    box(0,0,420,159,'#815432');box(4,4,412,194,'#d3a559');box(7,7,406,188,'#0e2439')
     for(let i=0;i<18;i++)for(let j=0;j<8;j++)box(17+i*22,18+j*24,1,1,'#627377')
    }
    if(live)bayerGlow(54,origin.y,36,'#8eeaff',.22,2)
-   for(let x of [5,414])for(let y of [5,196])oval(x,y,3,3,gold)
+   for(let x of [5,414])for(let y of [5,153])oval(x,y,3,3,gold)
    if(dual){
-    edge(333,24,62,143,'#8f3031');oval(364,27,31,12,'#ba4946')
-    edge(340,83,48,10,'#392739');box(338,81,52,4,gold)
+    for(const side of [-1,1])at15(364+side*27,76,1,()=>{
+     c.scale(side,1);c.rotate(-.45-q*.62+Math.sin(q*PI*4)*.28)
+     for(let i=0;i<3;i++)oval(14-i*3,5*i,17-i*2,4,ivory)
+    })
+    edge(333,19,62,123,'#8f3031');oval(364,23,31,12,'#ba4946')
+    edge(340,83-9*q,48,6+14*q,'#392739');box(338,81-9*q,52,4,gold)
     westText('白石港',365,126,gold,14)
+   }
+   if(!dual&&d.trained&&!live){
+    const y=low?30:128
+    oval(323,y,16,16,'#213848');star(323,y,10,'#7cd9fe')
+    westText(low?'換到上方':'換到下方',368,y+4,ivory,11)
    }
    const {x,y}=target
    softPool(x,y,29,29,gold,ready?.85:.2)
    oval(x,y,18,18,'#a96b3a');oval(x,y,16,16,gold);oval(x,y,14,14,ready?'#fff8a5':'#422e35')
    star(x,y,10,ready?ivory:gold)
+   if(q>0){
+    softPool(x,y,46,46,'#ffdc60',.47)
+    for(let i=0;i<12;i++)star(x+Math.cos(i*PI/6)*q*42,y+Math.sin(i*PI/6)*q*42,3*(1-q),ivory)
+   }
    for(const m of mirrors){
     c.save();c.translate(m.x,m.y)
+    if(drag?.m===m)softPool(0,0,51,51,'#76e9ff',.75)
     oval(0,0,32,32,'#997444');oval(0,0,30,30,'#243e50')
     for(let i=0;i<24;i++){c.rotate(PI/12);box(-1,26,2,4,i%3===0?ivory:'#b59157')}
     c.rotate(m.a)
@@ -4636,58 +4668,153 @@ function lightBench(stage){
       c.strokeStyle=side?'#9befff':'#ffdd8e';c.lineWidth=2;c.stroke()
      }
     }
-    c.save();c.beginPath();ray.points.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y))
-    c.shadowBlur=10;c.shadowColor='#ffb52c';c.strokeStyle='#fdb537';c.lineWidth=5;c.stroke()
-    c.strokeStyle='#fffed1';c.lineWidth=2;c.stroke();c.restore()
-    for(const p of ray.points)star(p.x,p.y,6,ivory)
+    drawBeam6(ray.points,view.still?1:Math.min(1,age/.48),now,view.still)
    }
    const sy=origin.y
-   line(20,sy+30,54,sy,'#925829',8);line(20,sy+28,54,sy-2,gold,3)
-   oval(54,sy,6,6,'#75d4ff');star(54,sy,live?12:5,ivory)
-   miniScanShade(420,202,.045)
-   miniVignette(420,202,.24)
-   drawMiniRim(0,0,420,202)
-   c.restore()
-  })
+   person('me',46,sy+36-2*rise,1,0,false,1.2,null,'E',false,'cast')
+   softPool(61,sy,16+rise*10,16+rise*10,'#84e9ff',.63)
+   star(61,sy,live?7+rise*6:6,ivory)
+   if(!live){
+    const radius=14+(view.still?0:Math.sin(now*.005)*3)
+    c.beginPath();c.arc(61,sy,radius,0,2*PI);c.strokeStyle='#90ecff';c.lineWidth=1.5;c.stroke()
+    westText('杖尖',61,sy-21,ivory,11)
+   }
+   westText('✦ '+Math.floor(save.mpCur??save.mp)+' / '+save.mp,48,low?141:21,gold,12)
+   miniVignette(420,159,.18);c.restore()
  }
- v.onpointerdown=e=>{
-  const p=pt(e),m=mirrors.find(m=>Math.hypot(p.x-m.x,p.y-m.y)<41)
-  if(!m)return
-  if(!live){$('hint').textContent='先按「施放引光術」，就能看見杖尖射出的光。';return}
-  v.setPointerCapture(e.pointerId);drag={m,p,moved:false}
+ view.down=p=>{
+  if(!live&&!dual&&d.trained&&p.x>298&&Math.abs(p.y-(low?30:128))<25)return lightBench(low?0:2)
+  if(Math.hypot(p.x-origin.x,p.y-origin.y)<31)return cast()
+  if(!live){view.hint='唐老師｜先點左邊的杖尖，我幫你扶住鏡架。';return}
+  const m=mirrors.find(m=>Math.hypot(p.x-m.x,p.y-m.y)<36)
+  if(m)drag={m,p,a:m.a}
+  else view.hint='點圓形鏡面或沿著鏡框拖動。'
  }
- v.onpointermove=e=>{
+ view.move=p=>{
   if(!drag)return
-  const {m,p}=drag,q=pt(e)
-  if(Math.hypot(q.x-p.x,q.y-p.y)<5||Math.hypot(q.x-m.x,q.y-m.y)<8)return
+  const {m}=drag
+  if(Math.hypot(p.x-drag.p.x,p.y-drag.p.y)<4&&!drag.moved||Math.hypot(p.x-m.x,p.y-m.y)<8)return
   drag.moved=true
-  m.a=round(Math.atan2(q.y-m.y,q.x-m.x)*12/PI)*PI/12;paint()
+  const prev=round(m.a*12/PI)
+  m.a=Math.atan2(p.y-m.y,p.x-m.x)
+  if(round(m.a*12/PI)!==prev&&performance.now()-lastTick>65){lastTick=performance.now();tone(544,.06,.012)}
+  view.hint=reached(path())?'對準了！慢慢放手。':'看著光斑，慢慢轉。'
  }
- v.onpointerup=()=>{
+ view.cancel=()=>{if(drag)drag.m.a=drag.a;drag=null}
+ view.up=p=>{
   if(!drag)return
-  const stepped=!drag.moved
-  if(stepped)drag.m.a+=PI/12
-  drag=null;tone(490,.08);paint()
-  if(stepped&&!ray.lit&&!dual&&ray.hits.length&&Math.abs(Math.cos(mirrors[0].a))>.01)$('hint').textContent='鏡子轉了 15°，光跟著轉了 30°。兩道小弧線一樣大。'
+  view.move(p)
+  const {m,moved}=drag
+  m.a=(round(m.a*12/PI)+(moved?0:1))*PI/12
+  drag=null;tone(490,.11,.021)
+  const r=path()
+  view.hint=dual?(r.hits.length<2?'先讓下面那面鏡子把光送到上面。':'莉亞｜接到了！現在轉上面那一面。'):'唐老師｜看光落在哪裡。繼續轉鏡子，不用再施法。'
+  check()
  }
- v.onpointercancel=()=>{drag=null}
- paint()
 }
 function sendLetters(){
  const d=save.lesson
- say(['郵筒上的小翅膀抖了兩下，投信口慢慢張開。伊諾把整疊信抱了過來。',d.confided?'莉亞｜我把「我有點想家」留下來了。後面又加了一句，「我有兩個朋友，他們也一樣。」':'莉亞的手停在投信口。「我想再加一句話。」她背過身，飛快地在信紙末尾寫了幾個字。','你翻到合照背面。下面還有一小塊空白。'],()=>{
-  choose('寄信前的最後一筆','Bes 把前腳搭到你手腕上。伊諾遞來一盒印泥，莉亞則把鉛筆塞給你。',[['畫一個小太陽',()=>postFlight('sun')],['讓 Bes 蓋爪印',()=>postFlight('paw'),true]])
- })
+ say(['郵筒上的小翅膀抖了兩下，投信口慢慢張開。伊諾把整疊信抱了過來。',d.confided?'莉亞｜我把「我有點想家」留下來了。後面又加了一句，「我有兩個朋友，他們也一樣。」':'莉亞的手停在投信口。「我想再加一句話。」她背過身，飛快地在信紙末尾寫了幾個字。','你翻到合照背面。下面還有一小塊空白。','伊諾把印泥推過來，莉亞遞給你一支鉛筆。Bes 也跟著把爪子搭上桌。'],stamp6,'letter6')
 }
 function postFlight(mark){
  const d=save.lesson
  d.mark=mark
  tone(659,.55);tone(784,.55,.03,.2);tone(988,.7,.03,.45)
  lessonMovie(true,()=>say([mark==='paw'?'合照角落留了一枚歪歪的小爪印。你才替 Bes 擦乾淨腳，牠就踩了伊諾一腳。':'你畫了一輪小太陽，旁邊補上幾條歪歪的光線。那是你今天轉了好久才對準的第一道光。',d.window?'碼頭上，船夫把空郵袋高高舉起。信一封接一封地落了進去。':'信封排成一列飛過湖面。碼頭上有人接住郵袋，朝花房揮了揮手。','伊諾｜老師，明天還能來嗎？','唐老師｜當然。可是明天的太陽會換個位置。你還記得怎麼找光嗎？','伊諾看了看你，又看了看莉亞。「我們可以一起找。」'],()=>{
-  d.complete=true;save.mem.push(mark==='paw'?'我和 Bes 寄出了第一封家書，角落有牠的小爪印。':'我在第一封家書上畫了今天點亮的太陽。')
+  d.complete=true;delete d.open;save.mem.push(mark==='paw'?'我和 Bes 寄出了第一封家書，角落有牠的小爪印。':'我在第一封家書上畫了今天點亮的太陽。')
   reward('postmark','飛翼郵戳',mark==='paw'?'寄往白石港。寄件人欄多了一枚貓爪印。':'寄往白石港。信角畫著一輪小太陽。',1,'雙鏡引光')
   showItemPopup(()=>{resume();toast('第六章完成　·　寄往白石港的光')})
- }))
+ },'class6'))
+}
+
+// Grow a single pulse along the measured path, then keep the reflection live.
+function drawBeam6(points,q,now,still){
+ const lengths=points.slice(1).map((p,i)=>Math.hypot(p.x-points[i].x,p.y-points[i].y))
+ let left=q*lengths.reduce((s,n)=>s+n,0),distance=0
+ c.save()
+ c.lineCap='round'
+ for(let i=0;i<lengths.length&&left>0;i++){
+  const a=points[i],b=points[i+1],len=lengths[i],part=Math.min(left,len)
+  if(!len)continue
+  const dx=(b.x-a.x)/len,dy=(b.y-a.y)/len,x=a.x+part*dx,y=a.y+part*dy
+  const color=i?'#ffc54a':'#8de8ff'
+  streak(a.x,a.y,x,y,color+'39',8);streak(a.x,a.y,x,y,color,3.6)
+  streak(a.x,a.y,x,y,ivory,1.25)
+  if(!still)for(let j=((now*.093-distance)%49+49)%49;j<part;j+=49){
+   const u=a.x+j*dx,v=a.y+j*dy
+   oval(u,v,2.3,2.3,'#fffbe2')
+  }
+  softPool(x,y,13,13,color,.6);star(x,y,5,ivory)
+  left-=len;distance+=len
+ }
+ c.restore()
+}
+function lessonStory6(now,shot){
+ const still=reduced18(),t=still?6:(now-shot.born)/1000,b=still?4:(now-shot.beat)/1000
+ const demo=shot.scene==='demo6',letter=shot.scene==='letter6'
+ const x=demo?376:320,y=243,q=smoothStep(t/1.3)
+ const nod=n=>shot.name===n?3*Math.sin(PI*smoothStep(b/.55)):0
+ lessonBackground()
+ if(!letter)person('tutor',x-86,y-nod('唐老師'),1)
+ person('me',x-30-(1-q)*20,y+5-nod('我'),1,q<1?t*5:0,false,1,null,'SE',!!save.hold)
+ person('ino',x+33,y+5-nod('伊諾'),-1)
+ person('lia',x+81,y-nod('莉亞'),-1)
+ if(!save.hold)kitty(x-5,y+14-5*Math.sin(q*PI),1,q<1?t*5:0,t>1.3,1,'SE')
+ if(demo){
+  const u=x-56,v=y-48,m=x+9
+  streak(x-78,y-24,u,v,'#814620',4);streak(x-78,y-24,u,v,gold,1)
+  oval(m,v,12,12,'#273946');streak(m-9,v+9,m+9,v-9,'#96dcf7',4)
+  if(shot.line>=2){
+   const f=shot.line===2?smoothStep(b/1.1):1
+   drawBeam6([{x:u,y:v},{x:m,y:v},{x:m,y:124}],f,now,still)
+   if(f===1){softPool(m,124,24,24,gold,.75);star(m,124,6)}
+  }
+ }
+ if(letter){
+  at15(x+61,y-18,1,()=>{
+   c.rotate(-.14);edge(-13,-8,26,16,'#fff3d5')
+   for(let i=0;i<3;i++)box(-10,-5+i*4,15,1,'#89553f')
+   edge(3+6*smoothStep(b/.7),-4,7,4,'#e89486')
+  })
+ }
+ const pan=shot.from+(shot.pan-shot.from)*smoothStep(b/.56)
+ push3(x+pan,y-(demo?28:0),demo?1.72:letter?2.05:1.79,q)
+}
+function stamp6(){
+ let mark=null
+ const v=detailView3('寄信前的最後一筆',574,151,'點左邊的鉛筆畫太陽，或點右邊的印泥讓 Bes 蓋爪印。',now=>{
+  wood15(-2,-2,424,164)
+  const a=v.next?(v.still?1:smoothStep((now-v.done)/1100)):0
+  at15(210,80,1,()=>{
+   c.rotate(-.04);edge(-116,-61,232,122,'#ffeac4')
+   westText('我到學校了。昨晚停了一次電，',-6,-27,'#704834',12)
+   westText('不過別擔心，我已經交到朋友了。',-2,-7,'#704834',12)
+   if(mark==='sun'){
+    oval(69,27,9*a,9*a,'#efa637')
+    for(let i=0;i<8*a;i++){
+     const z=i*PI/4
+     streak(69+12*Math.cos(z),27+12*Math.sin(z),69+18*Math.cos(z),27+18*Math.sin(z),'#d87823',2)
+    }
+   }else if(mark==='paw'&&a>.34){
+    oval(69,32,10,8,'#b54d3c')
+    for(let i=0;i<4;i++)oval(55+i*9,i===0||i===3?23:17,3.6,4,'#b54d3c')
+   }
+  })
+  const lift=Math.sin(a*PI)
+  at15(49+(mark==='sun'?210*lift:0),80,1,()=>{
+   c.rotate(.5);edge(-4,-42,8,70,'#f4bc45');box(-2,-40,2,67,ivory)
+   poly15([[-4,28],[4,28],[0,38]],'#eab488');box(-1,35,2,4,ink)
+  })
+  edge(339,89,58,29,'#713e29');edge(343,93,50,21,'#c3463d')
+  kitty(367-(mark==='paw'?78*lift:0),90+lift*21,-1,0,false,1.6,'SW')
+  westText('鉛筆',48,143);westText('印泥',368,143)
+ })
+ v.down=p=>{
+  if(p.x>85&&p.x<330){v.hint='紙角還空著。選一支鉛筆，或讓 Bes 踩一下印泥。';return}
+  mark=p.x<=85?'sun':'paw';v.done=performance.now()
+  abort=null
+  complete3(v,()=>postFlight(mark),mark==='sun'?'這是我今天點亮的第一顆太陽。':'Bes 也簽上自己的名字了。',1800)
+ }
 }
 </script><script>'use strict'
 const landingObjects=[
@@ -11633,7 +11760,12 @@ function say(lines,after=resume,scene3=null){
   const pIm=speakerPortrait(name)
   modal('talk','<div class="box dialog'+(pIm?' hasPortrait':'')+'">'+(pIm?'<img class="dlgPortrait" src="'+pIm.src+'" alt="'+name+'">':'')+'<h3>'+(name==='我'?esc(save.name||'我'):name||'✦　'+names[save.n])+'</h3><p>'+esc(msg)+'</p><span class="more">'+idx+' / '+lines.length+'　點對話框或按空白鍵　▾</span></div>')
   if(scene3){
-   const pan=save.n===7?({'阿榆':-70,'伊諾':30,'莉亞':70}[name]||0):save.n===5?({'伊諾':18,'莉亞':47,'芮姨':-48,'我':-18}[name]||0):name==='伊諾'?22:name==='莉亞'?-22:0
+   const offsets={
+    5:{'伊諾':18,'莉亞':47,'芮姨':-48,'我':-18},
+    7:{'阿榆':-70,'伊諾':30,'莉亞':70},
+    8:{'唐老師':-48,'伊諾':30,'莉亞':60,'我':-26}
+   }
+   const pan=(offsets[save.n]||{'伊諾':22,'莉亞':-22})[name]||0
    shot3={scene:scene3,born,line:idx,beat:performance.now(),name,from:cameraPan,pan}
    cameraPan=pan
   }
