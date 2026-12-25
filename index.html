@@ -2707,6 +2707,7 @@ function plan3(){
  }
 }
 function paintStory3(now){
+ if(['tower','scope5'].includes(shot3.scene))return towerStory(now,shot3)
  if(shot3.scene==='west'||shot3.scene==='bench')return westStory(now,shot3)
  const {scene:s,born,line,beat,name}=shot3
  const still=reduced18(),t=still?5:(now-born)/1000,b=still?2:(now-beat)/1000
@@ -3970,8 +3971,9 @@ function towerBackground(){
  bayerGlow(460,72,56,'#ffca69',.14,2)
  for(let i=0;i<30;i++)box(410+i*37%112,25+(time*7+i*43)%187,1,1,'#fff9dc9c')
  softPool(460,72,65,69,'#ffca69',.13)
- const a=save.tower?.aligned?time*.27:0
- star(320+68*Math.sin(a),104-68*Math.cos(a),4,gold)
+ const a=save.tower?.aligned?(time-spin5)*.27:0
+ drive5(320,104,65,40,save.tower?.aligned?a:PI/2,save.tower?.aligned?a*.62:5*PI/4,save.tower?.aligned)
+ if(save.deeds?.bird==='fixed')bird5(428,144,32,time,true)
  vignette()
 }
 function towerMovie(finale){
@@ -3980,9 +3982,9 @@ function towerMovie(finale){
   if(!voyage?.tower)return
   voyage=null
   if(finale)return towerEnding()
-  say(['離開長廊後，你們沿著大廳星辰儀後面的旋梯，一路爬到鐘樓。Bes 到了最後一階，乾脆趴在你鞋面上。','伊諾｜別看我。剛才那兩副盔甲跑得比我還快，我現在也想被人抱。','莉亞把昨晚的合照攤開。「昨晚拍照的時候，還有今天早上，這顆星都在同一格窗框裡。」','我｜如果它剛好轉了一圈呢？','有人從鐘面後面探出頭來。「好問題。你們來幫我拼幾張紙吧。」'])
+  say(['離開長廊後，你們沿著大廳星辰儀後面的旋梯，一路爬到鐘樓。Bes 到了最後一階，乾脆趴在你鞋面上。','伊諾｜別看我。剛才最後那把大劍落下來的時候，我的腿都軟了。唉，我現在也想被人抱。','莉亞把昨晚的合照攤開。「昨晚拍照的時候，還有今天早上，這顆星都在同一格窗框裡。」','我｜如果它剛好轉了一圈呢？','有人從鐘面後面探出頭來。「好問題。你們來幫我拼幾張紙吧。」'],resume,'tower')
  }
- modal('voyage','<div class="chapter" style="left:auto;right:4%"><small>'+(finale?'開學日記　·　尾聲':'第五章　·　九月二日　08:00')+'</small><h2>給摸黑回家的人</h2></div><button>略過動畫 ›</button>',finish)
+ modal('voyage','<div class="chapter" style="'+(finale?'left:4%;right:auto':'left:auto;right:4%')+'"><small>'+(finale?'開學日記　·　尾聲':'第五章　·　九月二日　08:00')+'</small><h2>給摸黑回家的人</h2></div><button>略過動畫 ›</button>',finish)
  voyage={tower:true,finale,start:performance.now(),after:finish,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches}
  waitKey=finish;M.querySelector('button').onclick=finish
 }
@@ -3999,7 +4001,9 @@ function towerFilm(t,finale){
  }
  towerBackground()
  person('mender',245,238,1)
- const cast=finale?[['lia',438,254],['ino',502,272],['me',562,236],['bes',540,241]]:[['ino',503,286],['lia',391,260],['me',160,269],['bes',135,276]]
+ const liaPull=save.tower.voice==='lia'
+ const pull=finale?smoothStep(t/.58)*(1-smoothStep((t-1.36)/.64)):0
+ const cast=finale&&liaPull?[['lia',560,229-13*Math.sin(PI*smoothStep(t/.82))],['ino',437,266],['me',492,273],['bes',461,272]]:finale?[['lia',438,254],['ino',530,237+6*pull],['me',567,237+6*pull],['bes',540,241]]:[['ino',503,286],['lia',391,260],['me',160,269],['bes',135,276]]
  cast.forEach(([id,x,y],i)=>{
   const f=finale?1:smoothStep((t-i*.4)/(3.5-i*.4))
   if(!f)return
@@ -4008,11 +4012,18 @@ function towerFilm(t,finale){
   else person(id,u,v,1,f<1?u*.19:0,false,1,null,'SE')
  })
  if(finale){
+  streak(583,119,559-8*pull,193+18*pull,'#542e1b',5)
+  streak(583,119,559-8*pull,193+18*pull,gold,2)
+  if(liaPull){
+   edge(499,240,18,12,'#703528');oval(511,246,5,5,ink);star(511,246,2,gold)
+  }
+  if(liaPull&&Math.abs(t-.78)<.1&&!voyage.reduced)box(0,0,640,360,'#ffefcdaa')
   for(let i=0;i<3;i++){
    const r=(t-.6*i)*75
    if(r<0||r>120)continue
    c.save();c.strokeStyle='rgba(255,226,148,'+(1-r/120)+')';c.lineWidth=2;c.beginPath();c.arc(583,111,r,0,2*PI);c.stroke();c.restore()
   }
+  if(!voyage.reduced)push3(603,187,1.7,.8+.2*smoothStep(t/2))
   box(0,0,640,360,'rgba(13,21,42,'+smoothStep((t-2.2)/.45)+')')
  }else box(0,0,640,360,'rgba(13,21,42,'+(1-smoothStep(t/.8))+')')
 }
@@ -4023,36 +4034,36 @@ function towerInteract(id){
  if(id==='towerDoor'){place(3,320,164);return resume()}
  if(id==='scope'){
   d.looked=true;persist()
-  return say(['你把眼睛貼上望遠鏡。白石港的渡船正在離岸，船尾有人拿一條白毛巾揮來揮去。',save.harbour?.keeper?'我｜那三盞黃燈……守燈人說，最左邊那盞是他家。':'莉亞｜看那三點黃光。霧大的時候，船夫得靠它們認路。','伊諾｜借我看一下。……是昨天那個船夫！他還戴著那頂歪歪的帽子。'])
+  return say(['你把眼睛貼上望遠鏡。白石港的渡船正在離岸，船尾有人拿一條白毛巾揮來揮去。',save.harbour?.keeper?'我｜那三盞黃燈……守燈人說，最左邊那盞是他家。':'莉亞｜看那三點黃光。霧大的時候，船夫得靠它們認路。','伊諾｜借我看一下。……是昨天那個船夫！他還戴著那頂歪歪的帽子。'],resume,'scope5')
  }
- if(id==='ino')return say([save.west.choice==='ino'?'伊諾｜剛才我跟芮姨說我很害怕的時候，還以為你們會笑。謝謝你等我說完。':'伊諾｜你陪芮姨寫紀錄的時候，我在想，要是昨晚沒人聽到我敲杯子怎麼辦？','我｜那我就鑽到桌子底下找你啊。','伊諾低頭笑了。Bes 把下巴擱在他鞋子上。'])
+ if(id==='ino')return say([save.west.choice==='ino'?'伊諾｜剛才我跟芮姨說我很害怕的時候，還以為你們會笑。謝謝你等我說完。':'伊諾｜你陪芮姨寫紀錄的時候，我在想，要是昨晚沒人聽到我敲杯子怎麼辦？','我｜那我就鑽到桌子底下找你啊。','伊諾低頭笑了。Bes 把下巴擱在他鞋子上。'],resume,'tower')
  if(id==='lia')return say([d.record?'莉亞｜昨天拍了照片，我以為就有答案了。還好你問了那一句。':'莉亞｜我先把紙角按住。你看，上面那條藍線是一路畫過來的，接縫應該會對得上。',d.aligned?'她收起相機，伸手理了理你被風吹亂的頭髮。':'莉亞｜要是連兩顆星一起轉，就先管外面那顆，裡面的留到最後調。'])
  if(!d.met&&id!=='mender')return say(['守鐘人｜先等等，那上面還有油。我找塊布給你們。','他站在大鐘左邊，朝你揮揮手。'])
  if(id==='mender'){
-  if(!d.met)return say(['守鐘人｜我是阿榆，負責照顧這座鐘。大廳的星辰儀和塔頂金環共用一根軸。',save.harbour?.senior?'我｜碼頭的學長也說過！他以前每天都趴在窗邊看。':'阿榆指向鐘面後一根細長的銅軸。它穿過地板，一直通到大廳。','阿榆｜軸每轉一點，桌上的筆就跟著移一點。底下的紙一整晚都在往前走，靠的是另一個發條。','莉亞｜所以就算星辰儀停了，紙也會繼續走？','阿榆｜對。我把昨晚的紙裁成四段，開窗時一陣風全吹亂了。你們幫我接回去，好嗎？'],()=>{d.met=true;resume()})
-  if(!d.map)return say(['阿榆把茶杯挪開，杯底黏著一張借書單。上面印著「八月三十一日，《東塔水道圖》」。','阿榆｜糟了，忘了還。前幾天芮姨要查漏水，我就替她借了這張圖。','他看看紙上的一圈茶漬，又看看自己的杯底，默默地把茶杯移到了窗台上。'],()=>{d.map=true;save.mem.push('借走《東塔水道圖》的是阿榆。那圈茶漬也是他的。');resume()})
+  if(!d.met)return say(['守鐘人｜我是阿榆，負責照顧這座鐘。大廳的星辰儀和塔頂金環共用一根軸。',save.harbour?.senior?'我｜碼頭的學長也說過！他以前每天都趴在窗邊看。':'阿榆指向鐘面後一根細長的銅軸。它穿過地板，一直通到大廳。','阿榆｜軸每轉一點，桌上的筆就跟著移一點。底下的紙一整晚都在往前走，靠的是另一個發條。','莉亞｜所以就算星辰儀停了，紙也會繼續走？','阿榆｜對。我把昨晚的紙裁成四段，開窗時一陣風全吹亂了。你們幫我接回去，好嗎？'],()=>{d.met=true;resume()},'tower')
+  if(!d.map)return say(['阿榆把茶杯挪開，杯底黏著一張借書單。上面印著「八月三十一日，《東塔水道圖》」。','阿榆｜糟了，忘了還。前幾天芮姨要查漏水，我就替她借了這張圖。','他看看紙上的一圈茶漬，又看看自己的杯底，默默地把茶杯移到了窗台上。'],()=>{d.map=true;save.mem.push('借走《東塔水道圖》的是阿榆。那圈茶漬也是他的。');resume()},'tower')
   return say([d.aligned?'阿榆｜你們聽，齒輪又開始轉了。':'阿榆｜桌上那條藍線是筆留下的。紙下方的小孔每隔一樣久就會打一個。'])
  }
  if(id==='paperRoll'){
   if(d.record)return say(['紙帶上的藍線在巨響那一刻抖了一下，從那裡一直平到天亮。下面的小孔間距始終一樣。'])
-  return mendStrip()
+  return say(['莉亞｜這張紙寫著「合照」。你看，旁邊還沾到一點醬汁。','伊諾｜……我那時候已經擦過嘴了。','我｜把晚宴放最左邊，再照昨晚的順序排。看看藍線接不接得起來。'],mendStrip,'tower')
  }
  if(id==='dial'){
   if(!d.record)return say(['阿榆｜讓它先停著。我們得查清楚它是什麼時候停的。'])
   if(d.aligned)return say(['你把手掌貼上木框，感覺到裡面一下、一下，很輕的震動。'])
-  return turnRings()
+  return say(['阿榆｜金色外環一動，裡面的藍環也會跟著走。你先轉一點試試。','莉亞｜等金星到了頂端，就換我扶住外環。你再轉藍色那圈。'],turnRings,'tower')
  }
  if(id==='bell'){
   if(d.complete)return towerMovie(true)
   if(!d.aligned)return say(['繩子上掛著一張紙。「金環歸位後，請向湖上報平安。」'])
-  return choose('鐘繩垂在你們中間','伊諾摸了摸繩結。「昨天在桌子底下，我只敲了兩下，你們就聽見了。」',[['等一下',resume],['和伊諾一起拉',()=>chime('ino')],['把繩子交給莉亞',()=>chime('lia')]])
+  return say(['伊諾｜昨天我躲在桌子底下，只敢敲兩下杯子。','我｜我們都聽到了。','伊諾｜那……今天要不要跟我一起拉？','莉亞｜我也想試一次！你要是願意幫我拍張照，就把相機拿去。'],bellChoice5,'tower')
  }
 }
 function chime(who){
  save.tower.voice=who
  say(who==='ino'?['你握住繩尾，伊諾的手搭在上面。「這次大聲一點。」','你們一起往下一拉。']:['莉亞把相機遞給你。「這次換我站在照片裡。」','你按下快門。她踮著腳拉住了鐘繩。'],()=>{
   tone(392,2,.048);tone(587,2,.032,.62);tone(784,2,.025,1.24);towerMovie(true)
- })
+ },'tower')
 }
 function towerEnding(){
  const d=save.tower
@@ -4070,16 +4081,17 @@ function towerEnding(){
   d.complete=true;save.mem.push(d.voice==='ino'?'我和伊諾一起敲響歸航鐘。':'我拍下莉亞拉響歸航鐘的那一刻。')
   reward('chime','歸航小鈴','阿榆送給我們的小鈴。湖上的渡船回了兩聲。',1)
   showItemPopup(end)
- })
+ },'tower')
 }
 
 // The ink shows shaft position. Separate feed holes show the paper was moving.
 function mendStrip(){
  const order=[2,0,3,1],marks=['晚宴','合照','巨響','天亮']
  let selected=-1,tries=0
- const {v,pt,draw}=mini('散落的記錄紙','點兩張紙交換位置。從晚宴排到天亮，讓藍線接起來。',153,[['先收起來',resume],['壓平接縫',bind,true]])
- function paint(){
-  draw(()=>{
+ const view=detailView3('散落的記錄紙',166,166,'拖紙片交換位置，或先後點兩張。從晚宴排到天亮。',paint)
+ view.help=['莉亞','找找有醬汁的合照，照片拍好才聽見巨響。','把天亮留在最右邊，再看看藍線。','孔距一樣，表示紙一直在前進。藍線呢？']
+ let drag=null
+ function paint(now){
    c.imageSmoothingEnabled=false
    if(imgs.mg_belfry_strip&&imgs.mg_belfry_strip.naturalWidth){
     c.drawImage(imgs.mg_belfry_strip,0,0,420,153)
@@ -4107,87 +4119,234 @@ function mendStrip(){
    }
    miniScanShade(420,153,.045)
    miniVignette(420,153,.26)
-   drawMiniRim(0,0,420,153)
-  })
+   if(drag?.moving){
+    const x=drag.x,y=drag.y
+    edge(x-36,y-20,72,40,'#ffedc3');westText(marks[order[drag.i]],x,y+4,ink)
+   }
+   if(view.next){
+    const x=15+390*(view.still?1:smoothStep((now-view.done)/2600))
+    box(x,17,2,114,'#a94425');star(x,61,6,gold)
+    if(x>210)view.hint='莉亞｜小孔還在往前排，藍線卻平了。'
+   }
  }
- v.onpointerdown=e=>{
-  const p=pt(e),i=Math.floor((p.x-14)/99);if(i<0||i>3)return
-  if(selected<0)selected=i
-  else{const tmp=order[i];order[i]=order[selected];order[selected]=tmp;selected=-1}
-  tone(415,.1,.02);paint()
+ const slot=p=>p.x>=12&&p.x<408&&p.y>4&&p.y<147?Math.floor((p.x-12)/99):-1
+ view.down=p=>{const i=slot(p);if(i>=0)drag={i,...p,start:p}}
+ view.move=p=>{if(drag)Object.assign(drag,p,{moving:Math.hypot(p.x-drag.start.x,p.y-drag.start.y)>5})}
+ view.cancel=()=>drag=null
+ view.up=p=>{
+  if(!drag)return
+  const i=slot(p),j=drag.i;drag=null
+  if(i<0)return
+  const a=i!==j?j:selected
+  if(a<0){selected=i;view.hint='再點另一張紙，兩張就能交換。';return}
+  ;[order[i],order[a]]=[order[a],order[i]]
+  selected=-1;tone(415,.12)
+  if(order.some((n,k)=>n!==k)){
+   view.hint=++tries<3?'莉亞｜接縫還沒排好。從最早發生的事開始。':'伊諾｜先吃飯、拍照，再聽到巨響。最右邊是天亮。';return
+  }
+  view.done=performance.now()
+  complete3(view,bind,'沿著藍線，看它經過紅線以後怎麼走。',3300)
  }
  function bind(){
-  if(order.some((j,i)=>i!==j)){
-   $('hint').textContent=++tries===1?'莉亞｜照片是燈滅之前拍的。最右邊應該是天亮。':'伊諾｜先吃飯，再拍照，聽到那一聲已經是拍完照以後了。';return
-  }
   save.tower.record=true
   save.mem.push('從巨響到天亮，走紙記錄器一直打孔，星辰儀的筆卻只畫出一條平線。')
   reward('strip','一夜的星軌紙帶','藍線記下星辰儀轉動的位置，紙邊的小孔記下時間。',1,'重建順序')
-  say(['莉亞用手指沿著藍線慢慢劃過去。到了標著「巨響」的紅線，筆跡抖了一下，接著一路平到天亮。','伊諾｜會不會是紙卡住了？','我｜你看下面。這些小孔一直隔得一樣遠，紙還在走。','莉亞｜所以星辰儀真的停過。它沒偷偷轉完一整圈。','阿榆拉開鐘面的側蓋。「昨晚西塔的配重撞到底座，連這裡都震了一下。這顆小鐵球滾進凹槽，把齒輪卡住了。」','阿榆｜這是保護齒輪的煞車。我已經檢查過輪齒了。你們去把鐘面上的兩顆星轉回頂端，我來鬆開煞車。'])
+  say(['莉亞用手指沿著藍線慢慢劃過去。到了標著「巨響」的紅線，筆跡抖了一下，接著一路平到天亮。','伊諾｜會不會是紙卡住了？','我｜你看下面。這些小孔一直隔得一樣遠，紙還在走。','莉亞｜所以星辰儀真的停過。它沒偷偷轉完一整圈。','阿榆拉開鐘面的側蓋。「昨晚西塔的配重撞到底座，連這裡都震了一下。這顆小鐵球滾進凹槽，把齒輪卡住了。」','阿榆｜這是保護齒輪的煞車。我已經檢查過輪齒了。你們去把鐘面上的兩顆星轉回頂端，我來鬆開煞車。'],resume,'tower')
  }
- paint()
 }
 function turnRings(){
- let outer=2,inner=5,tries=0
- const {v,pt,draw}=mini('鐘面上的兩顆星','點左右箭頭轉動星環。把金星和藍星都移到正上方的白線。',180,[['先離開',resume],['請阿榆鬆開煞車',release,true]])
- function paint(){
-  draw(()=>{
-   c.imageSmoothingEnabled=false
-   if(imgs.mg_belfry_rings&&imgs.mg_belfry_rings.naturalWidth){
-    c.drawImage(imgs.mg_belfry_rings,0,0,420,180)
-    box(0,0,420,180,'rgba(8,14,32,0.18)')
-   }else{
-    box(0,0,420,180,'#101b32')
+ let outer=2,inner=5,grab=null,changed=-500,da=0,db=0,cue=0
+ const view=detailView3('鐘面上的兩顆星',320,105,'沿金環拖動金星，或點金環上的白線位置。',paint)
+ view.help=['莉亞','金色外環會帶著藍環一起動。','先把金星送到正上方，再碰藍色那圈。','點各自圓環最上方的小圓點，就能對齊。']
+ function paint(now){
+  c.drawImage(imgs.mg_belfry_rings,0,0,420,159)
+  box(0,0,420,159,'#06102da0')
+  const dt=view.next?(now-view.done)/1000:0
+  const lag=view.still?0:1-smoothStep((now-changed)/360)
+  const a=(outer-da*lag)*PI/4,b=(inner-db*lag)*PI/4
+  const advance=dt>1.35?.27*(dt-1.35)*smoothStep((dt-1.35)/.8):0
+  drive5(210,79,65,39,a+advance,b+advance*.62,dt>1.35)
+  box(209,1,2,53,'#fffde6bb')
+  if(dt>0){
+   const lift=smoothStep((dt-.55)/.8)
+   gear19(85,88,.72,-advance*3)
+   edge(80,39,10,25,'#8a6049');oval(85,60-19*lift,8,8,ink);oval(85,60-19*lift,6,6,'#d2edfa')
+   westText(lift===1?'煞車已鬆開':'煞車',85,135,ivory,11)
+   if(dt>1.35){
+    view.hint='齒輪開始轉了。看金星怎麼越過白線。'
+    if(dt>cue){tone(226+(cue%2)*40,.09,.018);cue=dt+.47}
    }
-   bayerGlow(210,92,90,'#4f7ad0',.22,2)
-   softPool(210,92,106,85,'#4468ab',.55)
-   for(const [r,n,color] of [[69,outer,gold],[43,inner,'#7de5ff']]){
-    oval(210,92,r+3,r+3,color);oval(210,92,r,r,'#192945')
-    for(let i=0;i<8;i++){
-     const x=210+r*Math.sin(i*PI/4),y=92-r*Math.cos(i*PI/4)
-     oval(x,y,4,4,'#0b162d');oval(x,y,2,2,color)
-     if(i===n){bayerGlow(x,y,20,color,.26,2);softPool(x,y,19,19,color,.9);star(x,y,11,color);star(x,y,5,ivory)}
-    }
-   }
-   box(209,4,2,58,'#fff7d8ab')
-   if(outer===0&&inner===0)bayerGlow(210,92,30,'#ffe79c',.28,2)
-   westText(outer===0&&inner===0?'就位':'✦',210,99,ivory,18)
-   for(const [x,col,txt] of [[60,gold,'金色外環'],[360,'#7de5ff','藍色內環']]){
-    westText(txt,x,64,col,15)
-    for(const side of [-1,1]){
-     const cx=x+side*26
-     bayerShadow(cx,122,22,4,.32,2)
-     edge(cx-23,78,46,44,'#385474')
-     c.save();c.translate(cx,100);c.scale(side,1)
-     c.lineWidth=3;c.strokeStyle=col;c.beginPath();c.arc(0,1,11,PI*.8,PI*1.93);c.stroke()
-     c.fillStyle=col;c.beginPath();c.moveTo(3,-4);c.lineTo(17,-8);c.lineTo(14,6);c.fill();c.restore()
-    }
-    westText(x===60?'兩環一起轉':'只動內環',x,145,ivory,12)
-   }
-   miniScanShade(420,180,.045)
-   miniVignette(420,180,.26)
-   drawMiniRim(0,0,420,180)
-  })
+  }else{
+   westText('金色外環',68,68,gold,15);westText('帶著兩環轉',68,91,ivory,11)
+  }
+  westText('藍色內環',350,68,'#90eafa',15);westText('只轉裡面',350,91,ivory,11)
  }
- v.onpointerdown=e=>{
-  const {x,y}=pt(e)
-  if(y<72||y>128||x>112&&x<308)return
-  const delta=x<(x<210?60:360)?-1:1
-  if(x<210)outer=(outer+delta+8)%8
-  inner=(inner+delta+8)%8
-  $('hint').textContent=outer===0?(inner===0?'兩顆星都到位了。':'金星對好了。現在只動藍色內環。'):'每按一次，星星就移動一格。'
-  tone(outer===0?660:330,.11);paint()
+ const index=p=>round(Math.atan2(p.x-210,79-p.y)*4/PI)
+ const delta=n=>((n+20)%8)-4
+ function move(n){
+  if(!n)return
+  da=grab.gold?n:0;db=n;outer=(outer+da+8)%8;inner=(inner+db+8)%8
+  changed=performance.now();tone(outer?360:620,.09)
+  view.hint=outer?'莉亞｜金星還沒到頂端。再轉一下外圈。':'我扶住金環了。把藍星也轉到白線。'
+ }
+ view.down=p=>{
+  const r=Math.hypot(p.x-210,p.y-79)
+  if(r<21||r>83){view.hint='把手指放在星星或圓環上轉。';return}
+  grab={gold:r>52,last:index(p),start:p}
+ }
+ view.move=p=>{
+  if(!grab||Math.hypot(p.x-210,p.y-79)<16)return
+  if(Math.hypot(p.x-grab.start.x,p.y-grab.start.y)>6)grab.drag=true
+  if(grab.drag){move(delta(index(p)-grab.last));grab.last=index(p)}
+ }
+ view.cancel=()=>grab=null
+ view.up=p=>{
+  if(!grab)return
+  view.move(p)
+  if(!grab.drag)move(delta(index(p)-(grab.gold?outer:inner)))
+  grab=null
+  if(!outer&&!inner){
+   view.done=performance.now()
+   complete3(view,release,'阿榆｜兩顆星都到位了。我要抬起煞車囉。',4300)
+  }
  }
  function release(){
-  if(outer||inner){
-   $('hint').textContent=++tries===1?'阿榆｜別急，還有星星沒到白線。':outer?'莉亞｜先按左邊那組箭頭，讓金星走到白線上。':'莉亞｜只差藍星了。用右邊那組箭頭。';return
-  }
+  spin5=time-2.95
   save.tower.aligned=true
   save.mem.push('配重的撞擊觸發了鐘樓的煞車。兩顆星歸位後，阿榆重新啟動了星辰儀。')
   reward('bezel','雙星銅環','外環帶著內環一起轉，內環也能自己調整。',1,'環形位移')
-  say(['阿榆扳起小鐵球。齒輪先是輕輕響了一下，接著，整面牆都滴答滴答地動了起來。','莉亞｜快看，金星過了那條白線！','阿榆｜塔頂的金環會把光反射到湖面，讓船夫看得見碼頭在哪邊。現在可以敲鐘，告訴他們金環又在轉了。'])
+  say(['阿榆扳起小鐵球。齒輪先是輕輕響了一下，接著，整面牆都滴答滴答地動了起來。','莉亞｜快看，金星過了那條白線！','阿榆｜塔頂的金環會把光反射到湖面，讓船夫看得見碼頭在哪邊。現在可以敲鐘，告訴他們金環又在轉了。'],resume,'tower')
  }
- paint()
+}
+
+let spin5=0
+function drive5(x,y,r,s,a,b,running){
+ c.save()
+ for(const [radius,angle,color] of [[r,a,gold],[s,b,'#7fddff']]){
+  c.save();c.translate(x,y);c.rotate(angle)
+  c.beginPath();c.arc(0,0,radius,0,2*PI)
+  c.strokeStyle='#282436';c.lineWidth=5;c.stroke()
+  c.strokeStyle=color;c.lineWidth=2;c.stroke()
+  for(let i=0;i<32;i++){
+   if(i%4===0){
+    oval(0,-radius,4,4,ink);oval(0,-radius,2.5,2.5,color)
+    if(i%8===0)streak(0,-radius+5,0,-10,color+'88',1)
+   }else box(-.7,-radius,1.4,3,color)
+   c.rotate(PI/16)
+  }
+  softPool(0,-radius,18,18,color,.74)
+  c.save();c.translate(0,-radius);c.rotate(-angle)
+  poly15(Array.from({length:10},(_,i)=>{
+   const d=i%2?5:11
+   return [Math.sin(i*PI/5)*d,-Math.cos(i*PI/5)*d]
+  }),color,ink,1.3)
+  star(0,0,3,ivory);c.restore()
+  c.restore()
+ }
+ gear19(x,y,.38,a)
+ gear19(x+25,y,.38,PI/12-a)
+ if(running)star(x,y,3,ivory)
+ c.restore()
+}
+function bird5(x,y,size,t,rest=false){
+ const phase=Math.floor(t*8)%10
+ const n=rest?3:[0,1,2,1,0,1,2,1,3,3][phase]
+ drawFrame(imgs.sp_clock_bird,n,x,y,size,size,1)
+}
+function towerStory(now,shot){
+ const t=reduced18()?6:(now-shot.born)/1000,b=reduced18()?3:(now-shot.beat)/1000
+ const q=smoothStep(t/1.35)
+ if(shot.scene==='scope5'){
+  c.drawImage(imgs.lake,0,0,640,360)
+  const x=173+smoothStep(t/6)*121
+  c.drawImage(imgs.prop_ferry,x,139+2*Math.sin(t*4),175,112)
+  box(x+123,132,2,45,ink);box(x+125,133,18,10+Math.sin(t*6)*3,ivory)
+  for(let j=0;j<3;j++)star(214+j*28,113,4,gold)
+  c.beginPath();c.rect(0,0,640,360);c.arc(320,165,153,0,2*PI)
+  c.fillStyle='#0c1023eb';c.fill('evenodd')
+  return
+ }
+ towerBackground()
+ const x=307,y=230
+ const nod=name=>name===shot.name?3*Math.sin(PI*smoothStep(b/.55)):0
+ person('mender',x-78,y-nod('阿榆'),1)
+ person('ino',x+24,y+4-nod('伊諾'),-1)
+ person('lia',x+73,y-nod('莉亞'),-1)
+ person('me',x-21-20*(1-q),y+6-nod('我'),1,q<1?t*5:0,false,1,null,'SE',!!save.hold)
+ if(!save.hold)kitty(x+3-20*(1-q),y+12-6*Math.sin(q*PI),1,q<1?t*5:0,t>1.35,1,'SE')
+ const pan=shot.from+(shot.pan-shot.from)*smoothStep(b/.48)
+ push3(x+pan,y-3,1.91,q)
+}
+function bellChoice5(){
+ let action=null
+ const v=detailView3('歸航鐘',581,122,'拉鐘繩陪伊諾敲鐘，或拿起相機替莉亞拍照。',now=>{
+  c.drawImage(imgs.belfry,-421,-91,840,460)
+  box(0,0,420,159,'#16142c80')
+  person('lia',65,132,1);person('ino',271,132,1)
+  wood15(84,114,102,20)
+  edge(115,75,26,13,'#ae843e');edge(99,84,66,31,'#764728')
+  edge(102,89,60,21,'#22213b');oval(131,99,16,16,gold);oval(131,99,12,12,ink);oval(131,99,8,8,'#3b7093');star(128,96,3)
+  const y=105+(action==='ino'&&v.next?27*smoothStep((now-v.done)/660):0)
+  streak(342,59,342,y,'#603813',7);streak(342,59,342,y,gold,3)
+  oval(342,y,10,10,'#bd742d');star(342,y,6,ivory)
+  if(action==='lia'&&v.next&&!v.still&&now-v.done<260)box(0,0,420,159,'#fffad885')
+  westText('替莉亞拍照',133,151);westText('和伊諾拉鐘',326,151)
+ })
+ v.down=p=>{
+  if(p.x>295&&p.x<395)action='ino'
+  else if(p.x>78&&p.x<189&&p.y>60)action='lia'
+  else v.hint='右邊是鐘繩，左邊桌上放著莉亞的相機。'
+ }
+ v.move=()=>{}
+ v.cancel=()=>action=null
+ v.up=()=>{
+  if(!action)return
+  v.done=performance.now()
+  complete3(v,()=>chime(action),action==='ino'?'伊諾｜一、二……一起拉！':'莉亞｜這一次，我會記得睜開眼睛。',960)
+ }
+}
+function cage5(){
+ const view=detailView3('半開的鳥籠',117,217,'點門上的金扣，或把扣子往右拉開。',now=>{
+  const t=now/1000,q=view.next?smoothStep((now-view.done)/1050):0
+  c.drawImage(imgs.belfry,0,95,355,163,0,0,420,159)
+  box(0,0,420,159,'#14112e99')
+  c.drawImage(imgs.prop_clock_cage,116,0,152,159)
+  bird5(192+132*q,92-56*Math.sin(q*PI)-25*q,77,t)
+  for(let i=0;i<4;i++)box(145+i*30+104*q,48,3,88,'#9a6c38')
+  edge(228+104*q,83,36,12,gold);star(246+104*q,89,6,ivory)
+ })
+ view.down=p=>{
+  if(p.x<203||p.x>289||Math.abs(p.y-89)>37){view.hint='籠門右邊有一個發亮的小銅扣。';return}
+  view.done=performance.now()
+  complete3(view,()=>startField('bird'),'阿榆｜牠出來了！看地上的紅圈！',1290)
+ }
+}
+function fixBird5(f){
+ field=null
+ let piece=null
+ const v=detailView3('卡住的左翅',f.ex,f.ey,'把右邊的小齒輪拖到翅膀根部，或點發亮的軸心。',now=>{
+  const q=v.next?smoothStep((now-v.done)/1650):0
+  wood15(-3,-3,427,165)
+  bird5(164,82-15*q,137,now/1000,q<.48)
+  if(q<.45){
+   oval(139,94,18,18,ink);oval(139,94,14,14,'#735135')
+   star(139,94,9,ivory)
+   gear19(piece?.x??323,piece?.y??94,.61,q*6)
+   if(!piece)westText('鬆脫的齒輪',323,142)
+  }
+  if(q>.45)softPool(164,68,70,44,'#ffe182',.17)
+ })
+ abort=()=>{field=f;f.rest=4;f.attack=f.t+6;fieldButtons()}
+ v.down=p=>{if(Math.hypot(p.x-323,p.y-94)<45)piece=p}
+ v.move=p=>{if(piece)piece=p}
+ v.cancel=()=>piece=null
+ v.up=p=>{
+  piece=null
+  if(Math.hypot(p.x-139,p.y-94)>35){v.hint='阿榆｜再靠近一點，讓中間的孔套住那顆亮點。';return}
+  piece={x:139,y:94}
+  v.done=performance.now()
+  complete3(v,()=>{field=f;endField('fixed')},'喀。兩邊的翅膀一起展開了。',1900)
+ }
 }
 </script><script>'use strict'
 const lessonObjects=[
@@ -4757,7 +4916,7 @@ function waterStart(){
 function cageVisit(){
  const fate=save.deeds?.bird
  if(fate)return say([fate==='fixed'?'發條鳥落在你肩上，用黃銅喙理了理你的頭髮。':'阿榆把散落的零件排在桌上。「得替牠重做一對翅膀了。」'])
- choose('半開的鳥籠','一隻黃銅鳥用力拍著翅膀。左翅歪了一截，每拍三下就會卡住。阿榆朝你喊：「牠要飛出來了！躲到鐘擺後面，等牠落地再修！」',[['先關上籠子',resume],['打開籠門',()=>startField('bird'),true]])
+ say(['黃銅鳥拍了三下翅膀，左邊忽然卡住。牠歪著身子，拿喙去啄那顆小齒輪。','阿榆｜糟了，軸上的齒輪鬆了。你一開門，牠可能會朝你飛過來。','我｜那我等牠落地再碰牠。','阿榆｜先走出紅圈，讓鐘擺擋一下。等牠停下來，點牠的翅膀。'],cage5,'tower')
 }
 function guardStart(){
  say([save.deeds?.deck?'那道渡船底下的黑影又來了。這一次，你看清了牠背上成排的藍斑。':'水底掠過一道長長的黑影。郵船突然偏離了航線。','浪頭撞上木棧板。湖獸仰起脖子，頸邊的鐵鍊一下收緊了。','莉亞｜別打牠！是鏈子勒住了。','伊諾｜我去左邊敲欄杆，讓牠轉過來。你看腳下的水紋，往沒起浪的地方跑！','莉亞｜浪太寬就連點兩下地板，瞬移過去。我幫你扶住剛才用的鏡子。'],()=>startField('guard'))
@@ -4810,7 +4969,7 @@ function startField(k,hard=false){
  if(drills.includes(k))save.mpCur=save.mp
  if(k==='guard')f.stage=save.landing.rescueStep||0
  if(k==='guard'&&f.stage===2)f.count=Math.min(2,save.landing.links||0)
- if(k==='bird'){f.foe=3;f.pend=320}
+ if(k==='bird'){f.foe=3;f.pend=320;f.ex=117;f.ey=229}
  if(k==='deck'){f.x=f.tx=315;f.held=!!save.hold}
  if(k==='duel'||k==='aim')f.foe=hard?7:5
  if(k==='light')f.angle=hard?5:1
@@ -4943,7 +5102,7 @@ function fieldTap(x,y){
   if(Math.hypot(x-106,y-226)<24){if(f.gate)return fieldTip('水壓太大了，先點左邊的圓閥。');f.pull=true;f.tx=106;f.ty=238;return}
  }
  if(k==='bird'&&f.rest>0&&!f.aim&&Math.hypot(x-f.ex,y-f.ey)<42){
-  f.outro={result:'fixed',t:0,d:1.1};f.flash=.45;tone(880,.35);return fieldTip('你扶正歪掉的齒輪！發條鳥抖了抖翅膀。',2)
+  return fixBird5(f)
  }
  const floorY=Math.min(288,Math.max(206,y)),floorX=Math.max(35,Math.min(604,x))
  if(f.jump)return fieldBlink(floorX,floorY)
@@ -5008,7 +5167,7 @@ function endField(result){
   after=()=>landingInteract('mailboat')
  }
  if(f.hp<5)lines.push('你坐下來揉了揉膝蓋。Bes 靠過來，用額頭蹭了蹭你的手。')
- save.mem.push(lines[0]);persist();say(lines,after)
+ save.mem.push(lines[0]);persist();say(lines,after,k==='bird'?'tower':null)
 }
 function moveField(a,x,y,speed){
  const dx=x-a.x,dy=y-a.y,len=Math.hypot(dx,dy),s=Math.min(1,speed/(len||1))
@@ -5025,6 +5184,10 @@ function tickField(dt){
  }
  if(f.intro>0){
   f.intro=Math.max(0,f.intro-dt)
+  if(k==='bird'){
+   const q=smoothStep(1-f.intro/1.1)
+   f.ex=117+400*q;f.ey=229-104*q-80*Math.sin(PI*q)
+  }
   if(k==='bread'){
    const p=1-f.intro/1.7
    f.ex=140+p*250;f.ey=195-Math.sin(p*PI)*44+p*30
@@ -5070,7 +5233,7 @@ function tickField(dt){
   if(!f.warn&&t>(f.attack||2))f.warn={x:f.x,y:f.y,r:f.foe>=6?76:38,end:t+1.45}
  }else if(k==='bird'){
   f.rest=Math.max(0,(f.rest||0)-dt)
-  f.pend=320+149*Math.sin(t*1.8)
+  f.pend=320+187*Math.sin(.92*Math.sin(t*1.8))
   if(!f.rest&&!f.warn){
    f.ex=320+197*Math.cos(t*1.65);f.ey=125+44*Math.sin(t*3.3)
    if(t>(f.attack||2.7))f.warn={x:f.x,y:f.y,r:48,end:t+1.9}
@@ -5078,7 +5241,7 @@ function tickField(dt){
   if(f.warn){
    const p=smoothStep(1-(f.warn.end-t)/.75)
    f.ex+=(f.warn.x-f.ex)*p;f.ey+=(f.warn.y-15-f.ey)*p
-   if(f.ey>175&&Math.abs(f.pend-f.ex)<36){f.warn=null;f.rest=5;f.attack=t+7;fieldTip('鐘擺擋住了！快修翅膀。');tone(380)}
+   if(f.ey>175&&Math.abs(f.pend-f.ex)<36&&f.ey<83+Math.sqrt(187**2-(f.pend-320)**2)){f.warn=null;f.rest=5;f.attack=t+7;fieldTip('鐘擺擋住了！快修翅膀。');tone(380)}
   }
  }else if(k==='guard'){
   if(f.stage===0){
@@ -5126,7 +5289,7 @@ function bullseye(x,y){
  for(const [r,col] of [[26,ink],[24,gold],[21,'#923b36'],[16,ivory],[11,'#b43432'],[5,ivory]])oval(x,y,r,r,col)
 }
 function drawCage(x,y){
- if(imgs.prop_clock_cage?.naturalWidth){c.imageSmoothingEnabled=false;c.drawImage(imgs.prop_clock_cage,x-26,y-54,52,58);return}
+ if(imgs.prop_clock_cage?.naturalWidth){c.imageSmoothingEnabled=false;c.drawImage(imgs.prop_clock_cage,x-26,y-54,52,58);if(!save.deeds?.bird)bird5(x,y-21,26,time);return}
  edge(x-18,y-4,36,5,gold)
  for(let i=-2;i<=2;i++)edge(x+i*7,y-33,2,29,'#ae713e')
  for(let i=0;i<8;i++)box(x-18+i*2,y-34-i*2,37-i*4,2,i%2?gold:'#864b2f')
@@ -5204,8 +5367,9 @@ function paintField(){
   }
   fightText(x,y-r-10,f.foe>=6?'水波！':f.gate&&f.cycle>1.8?'吸水中':'水泡精靈')
  }else if(k==='bird'){
-  streak(320,50,f.pend,203,ink,7);streak(320,50,f.pend,203,gold,3)
-  oval(f.pend,203,19,19,ink);oval(f.pend,203,16,16,gold);star(f.pend,203,9)
+  const py=50+Math.sqrt(187**2-(f.pend-320)**2)
+  streak(320,50,f.pend,py,ink,7);streak(320,50,f.pend,py,gold,3)
+  oval(f.pend,py,19,19,ink);oval(f.pend,py,16,16,gold);star(f.pend,py,9)
   if(!drawFrame(imgs.sp_clock_bird,f.rest?3:Math.floor(t*10)%3,x,y-2,52,52,1)){
    for(const side of [-1,1])for(let i=0;i<4;i++)edge(x+side*(11+i*5),y-i*(f.rest?-3:5*Math.sin(t*11)),6,14,gold)
    oval(x,y,15,12,ink);oval(x,y,13,10,'#bf6d32');oval(x+9,y-10,9,9,gold);oval(x+12,y-12,2,3,ink);box(x+17,y-8,7,3,ivory)
@@ -11444,7 +11608,7 @@ function say(lines,after=resume,scene3=null){
   const pIm=speakerPortrait(name)
   modal('talk','<div class="box dialog'+(pIm?' hasPortrait':'')+'">'+(pIm?'<img class="dlgPortrait" src="'+pIm.src+'" alt="'+name+'">':'')+'<h3>'+(name==='我'?esc(save.name||'我'):name||'✦　'+names[save.n])+'</h3><p>'+esc(msg)+'</p><span class="more">'+idx+' / '+lines.length+'　點對話框或按空白鍵　▾</span></div>')
   if(scene3){
-   const pan=save.n===5?({'伊諾':18,'莉亞':47,'芮姨':-48,'我':-18}[name]||0):name==='伊諾'?22:name==='莉亞'?-22:0
+   const pan=save.n===7?({'阿榆':-70,'伊諾':30,'莉亞':70}[name]||0):save.n===5?({'伊諾':18,'莉亞':47,'芮姨':-48,'我':-18}[name]||0):name==='伊諾'?22:name==='莉亞'?-22:0
    shot3={scene:scene3,born,line:idx,beat:performance.now(),name,from:cameraPan,pan}
    cameraPan=pan
   }
