@@ -1852,6 +1852,12 @@ function harbourLights(){
   }
  }
 }
+// Keep rendering, wand reveal and pointer hits on the same orbit.
+imgs.item_dockMail=imgs.prop_paper_letter
+function dockMailAt(x,y){
+ const angle=time*1.65
+ return {id:'dockMail',angle,x:round(x+30+20*Math.cos(angle)),y:round(y-44+8.5*Math.sin(angle))}
+}
 function harbourCaster(id,x,y,faceOverride=null,walking=0){
  if(id==='keeper'){
   const kf=faceOverride!=null?faceOverride:1;
@@ -1885,12 +1891,13 @@ function harbourCaster(id,x,y,faceOverride=null,walking=0){
   }
   for(let j=0;j<4;j++)star(x-40+j*5,y-((time*15+j*8)%lift),1,'#a7f8ff')
  }
- if(id==='post'){
-  const angle=time*1.65
+ if(id==='post'&&!save.items.dockMail){
+  const mail=dockMailAt(x,y),angle=mail.angle
   const cx=x+30,cy=y-44
   for(let j=1;j<10;j++)box(cx+20*Math.cos(angle-j*.17),cy+8.5*Math.sin(angle-j*.17),2,1,'#b6faff99')
   const letImg=imgs.prop_paper_letter
-  at(cx+20*Math.cos(angle),cy+8.5*Math.sin(angle),()=>{
+  if(hoveredId==='dockMail')softPool(mail.x,mail.y,23,18,'#85edff',.84)
+  at(mail.x,mail.y,()=>{
    if(letImg&&letImg.naturalWidth){
     c.imageSmoothingEnabled=false
     c.drawImage(letImg,-round(letImg.naturalWidth/2),-round(letImg.naturalHeight/2))
@@ -2162,6 +2169,10 @@ function revealWorld(amount){
  for(const obj of scene){
   if(!present(obj))continue
   const id=obj.id,p=objPos(obj)
+  if(save.n===1&&id==='post'&&!save.items.dockMail){
+   const mail=dockMailAt(p.x,p.y)
+   oval(mail.x,mail.y,11,8,ivory)
+  }
   if(save.n>=10){save.n>=14?wArt(obj):fallArt(obj);continue}
   c.fillStyle='#fff'
   if(blueShapes[id])c.fill(blueShapes[id])
@@ -11388,6 +11399,13 @@ function walkTo(item){if(mode!=='play')return;if(sitting)standUpFromBench();floo
 labelsBox.onclick=e=>{let o=scene.find(v=>v.id===e.target.dataset.ref&&present(v));if(o)walkTo(o)}
 function hitTest(x,y){
  if(!save||mode!=='play')return null;
+ if(save.n===1&&!save.items.dockMail){
+  const post=scene.find(o=>o.id==='post')
+  if(post&&present(post)){
+   const p=objPos(post),mail=dockMailAt(p.x,p.y)
+   if(Math.abs(x-mail.x)<=17&&Math.abs(y-mail.y)<=13&&x>=p.x-1)return mail
+  }
+ }
  if(save.n>=14&&winterHit(x,y))return winterHit(x,y)
  if(!save.hold&&dist({x,y:y+7},cat)<16)return 'bes';
  if(save.n>=14)return null
@@ -11434,6 +11452,13 @@ W.onpointerdown=e=>{
  if(armorActive()&&corridorBattle.aim==='blink'){corridorBattle.aim=null;blinkTo(x,y);return}
  if(typeof hitCorridorEnemy==='function'&&hitCorridorEnemy(x,y))return
  let hit=hitTest(x,y)
+ if(hit?.id==='dockMail'){
+  hoveredId=window.hoveredId=null;W.style.cursor='default'
+  window.castFx?.('burst',hit.x,hit.y)
+  save.mem.push('下船那天，一封信繞著學姊飛了幾圈，最後停在我手裡。')
+  reward('dockMail','會飛的迎新信','信封上寫著「給剛下船的你」。翻到背面，還有一行小字：「到了，記得寫信回家。」')
+  return showItemPopup(()=>hud())
+ }
  if(sitting&&!hit){standUpFromBench();toast('你拍拍衣角站了起來。');return}
  if(floorSit&&!hit){floorSit=null;cat.m=0;toast('你拍拍衣角站了起來。');return}
  if(hit==='bes')return petBes()
