@@ -5393,7 +5393,7 @@ const chapterFights={
  aim:'移動木靶',dash:'穿越光柵',light:'轉鏡挑戰',duel:'伊諾的挑戰'
 }
 const drills=['aim','dash','light','duel']
-const medals={charm:['歪帽小鈴','歪帽子勾到桌腳，掉下一只叮噹響的鈴鐺。'],drop:['透明水珠','握在掌心，裡面還有一片小小的綠葉。'],feather:['黃銅飛羽','阿榆替你在羽片上刻了一隻小鳥。'],tagLake:['學院舊銅牌','西塔保養簿裡的「湖底錨鏈 07」。鏈子怎麼會斷？'],aim:['追星章','在移動中抓住空隙。'],dash:['掠影章','穿越三道光柵。'],light:['折光章','把光送到木板後方。'],duel:['雙葉章','在對練裡追上了伊諾。']}
+const medals={charm:['歪帽小鈴','從小精靈的歪帽子上掉下來的，一走路就叮噹響。'],drop:['透明水珠','握在掌心，裡面還有一片小小的綠葉。'],feather:['黃銅飛羽','阿榆替你在羽片上刻了一隻小鳥。'],tagLake:['學院舊銅牌','西塔保養簿裡的「湖底錨鏈 07」。鏈子怎麼會斷？'],aim:['追星章','在移動中抓住空隙。'],dash:['掠影章','穿越三道光柵。'],light:['折光章','把光送到木板後方。'],duel:['雙葉章','在對練裡追上了伊諾。']}
 for(const [id,symbol] of Object.entries({charm:'♫',drop:'◈',feather:'❧',tagLake:'07',aim:'◎',dash:'✧',light:'☀',duel:'❦'})){
  if(imgs['item_'+id])continue
  const icon=document.createElement('canvas');icon.width=icon.height=64;c=icon.getContext('2d')
@@ -5415,8 +5415,200 @@ function skillNote(k){
 function deckStart(){
  say(['船忽然向左一斜。你抓住欄杆，鞋底卻還在往前滑。','伊諾｜你看水底！那條影子比船還長！','一只箱子滑向伊諾。他一隻手攀著欄杆，另一隻手還死死摟著書包。','船夫｜點甲板走開，別站在紅色那一排！快去扶他，或者先帶貓躲到欄杆旁！'],()=>startField('deck'))
 }
+// The hall, dialogue and chase share one imp. Its last visible position is
+// also the touch target, so opening a conversation never moves the sprite.
+let hallImp=null
+function breadAvailable(){
+ return save?.n===3&&!save.morning&&save.lia&&!save.done&&!save.deeds?.bread
+}
+function nearImp(x,y){
+ return breadAvailable()&&hallImp?.room===scene&&hallImp.y<=190&&Math.hypot(x-hallImp.x,y-hallImp.y)<32
+}
+function drawBreadImp(x,y,face,clock){
+ drawFrame(imgs.sp_imp_run,reduced18()?1:Math.floor(clock*6)%4,x,y,32,32,face)
+}
+function hallBread(dt,stack,guide){
+ if(!breadAvailable()){hallImp=null;return}
+ if(hallImp?.room!==scene)hallImp={room:scene,t:0,x:487,y:241,face:-1}
+ const a=hallImp
+ if(mode!=='play'&&!a.talking)return
+ if(mode==='play'){
+  a.t+=dt
+  const q=smoothStep((a.t-.35)/2.55),t=Math.max(0,a.t-2.9)
+  const old=a.x
+  a.x=reduced18()?486:487+14*Math.sin(PI*q)-12*q-75*Math.sin(t*.89)*Math.min(1,t)+11*Math.sin(2.3*t)
+  a.y=reduced18()?158:241-101*q-24*Math.sin(t*1.46)-11*Math.sin(t*2.39)
+  if(Math.abs(a.x-old)>.07)a.face=Math.sign(a.x-old)
+ }
+ // The red cap clears the pupils' heads before the whole imp is in front.
+ stack.push([a.y>190?267:400,()=>{
+  if(guide)drawFxSprite('fx_crystal_aura',a.x,a.y,.19,0,.8)
+  drawBreadImp(a.x,a.y,a.face,a.t)
+  if(a.y<=190&&!a.talking&&(guide||hoveredId==='breadImp'||a.t>2.9&&a.t<5.8))
+   fightText(a.x,a.y-22,guide||hoveredId==='breadImp'?'飛走的餐包':'伊諾：我的餐包！')
+ }])
+}
 function breadStart(){
- say(['伊諾｜奇怪。我剛才明明拿了一個餐包。','莉亞指了指桌底。一頂歪帽子鑽了出來，底下露出一雙藍耳朵。','伊諾｜牠還拿了我的奶油！你抄近路堵牠，我去另一頭。'],()=>startField('bread'))
+ floorSit=null;besAct=null
+ hallImp.talking=true
+ say(['伊諾｜咦？我才轉過去拿奶油，餐包怎麼就不見了？','莉亞｜看上面！那頂歪帽子底下……牠抱著你的餐包耶！','伊諾｜牠一飛低，我們就攔住牠。你要我幫忙就叫我！','我｜等等，牠是不是餓了？左邊桌上還有一個，我可以分牠一半。'],()=>{
+  hallImp.talking=false
+  startField('bread')
+ })
+}
+function beginBread(f){
+ const a=hallImp||{x:486,y:158,face:-1,t:0}
+ f.quiet=reduced18()
+ f.intro=f.rise=f.quiet ? .4 : 1.85
+ f.ex=f.sx=a.x;f.ey=f.sy=a.y;f.impFace=a.face;f.clock=a.t
+ f.inoX=567;f.inoY=264
+ f.x=f.tx=player.x;f.y=player.y;f.ty=Math.max(294,Math.min(309,f.y))
+ f.face=f.x<f.ex?1:-1
+ f.held=save.hold
+ f.drop=231;f.leg=0;f.lap=0
+ fieldCam={cx:320,cy:180,zoom:1}
+}
+function breadGuide(f){
+ if(f.outro)return {share:'牠肯靠近了。',caught:'接住了！',escaped:'牠鑽回桌子底下了。',left:'你往旁邊讓了一步。'}[f.outro.result]
+ if(f.share)return '別急，等牠自己飛過來。'
+ if(f.intro>0)return '伊諾｜看牠飛的方向，等牠飛低！'
+ if(f.trap)return '伊諾｜右邊交給我！你去左邊的光圈等牠。'
+ if(f.t<5)return '點小精靈或地上的光圈，跑過去等牠飛低。'
+ return '點伊諾請他幫忙，點左桌的餐包分牠一半。連點右桌兩次可以放牠走。'
+}
+function breadTarget(f,x,y){
+ if(Math.hypot(x-f.ex,y-f.ey)<32)return 'imp'
+ if(y>=276&&Math.abs(x-f.drop)<32)return 'floor'
+ if(Math.hypot(x-108,y-235)<34||Math.hypot(x-108,y-201)<24)return 'share'
+ if(Math.hypot(x-f.inoX,y-f.inoY+26)<34||Math.hypot(x-f.inoX,y-197)<21)return 'ino'
+ if(Math.abs(x-487)<64&&y>=216&&y<=269)return 'leave'
+ return 'floor'
+}
+function breadTap(f,x,y){
+ if(f.outro||f.share)return
+ const target=breadTarget(f,x,y)
+ if(target==='leave'){
+  if(f.exitConfirm!=null&&f.t-f.exitConfirm<3)return closeBread(f,'left')
+  f.exitConfirm=f.t
+  return fieldTip('再點一次右邊的長桌，就讓牠帶著餐包走。',2.8)
+ }
+ f.exitConfirm=null
+ if(target==='share'){
+  f.share=true;f.shareTime=0;f.shareX=f.ex;f.shareY=f.ey
+  f.tx=153;f.ty=298;f.intro=0
+  tone(680,.18)
+  return fieldTip('我｜這個分你。慢慢吃，沒人跟你搶。',2.6)
+ }
+ if(target==='ino'){
+  if(f.trap)return
+  f.trap=1;tone(520,.14)
+  // Redirect starting at the current point, never jump to a smaller orbit.
+  if(f.drop>300){
+   f.drop=205;f.leg=0;f.sx=f.ex;f.sy=f.ey
+   if(f.aimDrop)f.tx=f.drop
+  }
+  return fieldTip('伊諾｜我守右邊，你去左邊等牠！',2.8)
+ }
+ f.moved=true
+ f.aimDrop=target==='imp'||Math.abs(x-f.drop)<32&&y>=260
+ f.tx=f.aimDrop?f.drop:Math.max(35,Math.min(604,x))
+ f.ty=300
+ if(f.aimDrop)fieldTip('跑到光圈裡，等牠飛下來。',1.7)
+}
+function closeBread(f,result){
+ f.outro={result,t:0,d:1.55,x:f.ex,y:f.ey}
+ f.walk=false;f.intro=0;f.until=0
+ if(result==='caught'){
+  f.face=f.x>557?-1:f.x<84?1:f.face
+  tone(1318,.28,.025,.76)
+ }
+ if(result==='caught'||result==='share'){tone(784,.18);tone(988,.24,.025,.13)}
+}
+function breadOutro(f,dt){
+ const o=f.outro,q=smoothStep(o.t/o.d)
+ if(o.result==='escaped'||o.result==='left'){
+  f.ex=o.x+(487-o.x)*q;f.ey=o.y+(245-o.y)*q-(f.quiet?0:82*Math.sin(PI*q))
+  f.impFace=o.x>487?-1:1
+ }else{
+  if(o.result==='caught'){
+   const settle=smoothStep(o.t/.56)
+   f.ex=o.x+(f.x+25*f.face-o.x)*settle
+   f.ey=o.y+(f.y-31-o.y)*settle
+  }else f.ey=o.y-(f.quiet?0:4*Math.sin(PI*q))
+  f.impFace=f.x>f.ex?1:-1
+ }
+ f.clock+=dt
+}
+function flyBread(f,dt){
+ const x=f.ex
+ f.clock+=dt
+ if(f.trap){
+  const ino={x:f.inoX,y:f.inoY}
+  moveField(ino,377,292,dt*121);f.inoX=ino.x;f.inoY=ino.y
+ }
+ if(f.share){
+  f.shareTime+=dt
+  const q=smoothStep(f.shareTime/2.45)
+  f.ex=f.shareX+(116-f.shareX)*q
+  f.ey=f.shareY+(258-f.shareY)*q-(f.quiet?0:39*Math.sin(PI*q))
+  if(q===1&&!f.walk){f.face=-1;closeBread(f,'share')}
+ }else if(f.intro>0){
+  f.intro=Math.max(0,f.intro-dt)
+  const q=smoothStep(1-f.intro/f.rise)
+  f.ex=f.sx+(442-f.sx)*q+(!f.quiet?22*Math.sin(q*PI):0)
+  f.ey=f.sy+(105-f.sy)*q
+  if(!f.intro){f.sx=f.ex;f.sy=f.ey}
+ }else{
+  f.leg+=dt
+  // Rise, swerve, hover over the next gap, then dip within arm's reach.
+  const t=f.leg,d=f.trap?4.8:4.25,side=f.sx<f.drop?1:-1
+  const q=smoothStep(t/(d-1.05)),down=smoothStep((t-d+1.55)/1.12)
+  const high=100+[0,27,-7,16][f.lap%4]
+  f.ex=f.sx+(f.drop-f.sx)*q+(f.quiet?0:side*34*Math.sin(PI*q*2))
+  f.ey=f.sy+(high-f.sy)*smoothStep(t/1.12)+(270-high)*down
+  if(!f.quiet)f.ey+=15*Math.sin(PI*q*3)
+  if(f.moved&&Math.hypot(f.x-f.ex,f.y-26-f.ey)<33)return closeBread(f,'caught')
+  if(f.t>=28)return closeBread(f,'escaped')
+  if(t>=d){
+   f.lap++;f.sx=f.ex;f.sy=f.ey;f.leg=0
+   f.drop=f.trap?[204,101,267][f.lap%3]:[231,513,139,372,87,553,289][f.lap%7]
+   f.aimDrop=false
+  }
+ }
+ if(Math.abs(x-f.ex)>.05)f.impFace=Math.sign(f.ex-x)
+}
+function paintBread(f){
+ const {ex:x,ey:y,inoX:ix}=f,o=f.outro
+ const imp=()=>drawBreadImp(x,y,f.impFace,f.clock)
+ const hiding=o&&['escaped','left'].includes(o.result)&&o.t>o.d*.82
+ // Keep the same tables, pupils, fountain and friends as in free exploration.
+ const actors=scene.filter(a=>present(a)&&a.id!=='ino').map(a=>{
+  const p=objPos(a)
+  return [p.y,()=>art(a.id,p.x,p.y)]
+ })
+ actors.push([f.inoY,()=>person('ino',ix,f.inoY,-1,f.trap&&ix>379?f.clock*12:0)])
+ if(hiding)actors.push([267,imp])
+ actors.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())
+ if(!f.held)kitty(f.x>70?f.x-25:f.x+25,f.y+4,f.face,f.walk?f.clock*12:0,false,1,f.face>0?'SE':'SW')
+ if(!o&&!f.share){
+  c.drawImage(imgs.item_bread,91,218,34,34)
+  if(!f.intro){
+   drawFxSprite('fx_rune_circle',f.drop,302,57/imgs.fx_rune_circle.naturalWidth,0,.95,.38)
+   if(!f.quiet&&Math.abs(f.x-f.drop)>38&&f.leg<2.6)bobArrow(f.drop,278)
+   if(f.t>4&&!f.trap&&f.t<10&&y<166){
+    fightText(108,195,'分牠一半')
+    fightText(ix,199,'伊諾')
+   }
+  }
+ }else if(f.share){
+  const q=smoothStep((f.shareTime-1.35)/.8)
+  c.drawImage(imgs.item_bread,96+25*q,223+19*q,24,24)
+ }
+ if(!hiding)imp()
+ if(o?.result==='caught'&&o.t>.47){
+  const q=smoothStep((o.t-.47)/.58)
+  c.drawImage(imgs.item_charm,x-9-11*f.face*q,y-25+30*q,18,18)
+ }
 }
 function waterStart(){
  save.skills??={};save.skills.leafStrike=true
@@ -5475,12 +5667,13 @@ function startField(k,hard=false){
  const f=field={k,hard,t:0,hp:5,inv:0,x:k==='dash'?68:246,y:256,tx:k==='dash'?68:246,ty:256,face:1,
   cycle:0,count:0,foe:4,level:1,gate:true,angle:0,beam:0,next:0,blink:0,flash:0,tip:'',until:0,
   ex:394,ey:219,trap:0,stage:0,lastTap:-1,turn:0,
-  intro:k==='bread'?1.7:k==='deck'?1.2:k==='bird'?1.1:0,outro:null,inoX:550,exitConfirm:0}
+  intro:k==='deck'?1.2:k==='bird'?1.1:0,outro:null,exitConfirm:null}
  save.mpCur??=save.mp
  if(drills.includes(k))save.mpCur=save.mp
  if(k==='guard')f.stage=save.landing.rescueStep||0
  if(k==='guard'&&f.stage===2){f.count=Math.min(2,save.landing.links||0);[f.ex,f.ey]=locks7[f.count]}
  if(k==='bird'){f.foe=3;f.pend=320;f.ex=117;f.ey=229}
+ if(k==='bread')beginBread(f)
  if(k==='deck'){f.x=f.tx=315;f.held=!!save.hold}
  if(k==='duel'||k==='aim')f.foe=hard?7:5
  if(k==='light')f.angle=hard?5:1
@@ -5533,15 +5726,17 @@ function leaveField(){
  resume()
 }
 function fieldGuide(f){
- return {deck:'點甲板或用方向鍵／WASD 閃避紅排，靠近伊諾扶他。點 Bes 抱起，往左走到欄杆躲避。',bread:'點地上或用方向鍵／WASD 攔截。點伊諾包抄，或點桌上餐包分牠一半。',pool:'點地上或用方向鍵／WASD 閃避；點水泡施放星葉微擊，或點左側銅閥關水再抽木片。',bird:'點地上或用方向鍵／WASD 避開紅圈；點飛鳥施放星葉微擊，落地後點牠修翅膀。',aim:'點移動的紅心木靶施放星葉微擊（沒打中角色不會亂走）。',dash:'雙擊金圈，或點右下瞬移再點金圈，穿過三道光柵。',light:'點右下角引光術，再點或拖鏡子讓光從擋板上方照進星靶。',duel:'搶在伊諾之前，點右邊的紅心木靶施放星葉微擊。',guard:['避開白浪，點地板／方向鍵移動或雙擊瞬移。','點發光的杖尖，再轉動鏡子，讓光往左照亮鐵鍊。','點擊亮起的金扣，別打到湖獸。'][f.stage]}[f.k]
+ if(f.k==='bread')return breadGuide(f)
+ return {deck:'點甲板或用方向鍵／WASD 閃避紅排，靠近伊諾扶他。點 Bes 抱起，往左走到欄杆躲避。',pool:'點地上或用方向鍵／WASD 閃避；點水泡施放星葉微擊，或點左側銅閥關水再抽木片。',bird:'點地上或用方向鍵／WASD 避開紅圈；點飛鳥施放星葉微擊，落地後點牠修翅膀。',aim:'點移動的紅心木靶施放星葉微擊（沒打中角色不會亂走）。',dash:'雙擊金圈，或點右下瞬移再點金圈，穿過三道光柵。',light:'點右下角引光術，再點或拖鏡子讓光從擋板上方照進星靶。',duel:'搶在伊諾之前，點右邊的紅心木靶施放星葉微擊。',guard:['避開白浪，點地板／方向鍵移動或雙擊瞬移。','點發光的杖尖，再轉動鏡子，讓光往左照亮鐵鍊。','點擊亮起的金扣，別打到湖獸。'][f.stage]}[f.k]
 }
 function fieldTip(text,dur=2.4){field.tip=text;field.until=field.t+dur}
 function updateReadout(){
  const f=field
  if(!$('fightTop'))return
- const target={deck:f.count+'/3',bread:Math.ceil(28-f.t)+' 秒',pool:'水量 '+f.foe,bird:'齒輪 '+f.foe,guard:['浪 '+f.count+'/3','找鏽扣','解扣 '+f.count+'/3'][f.stage],aim:'剩 '+f.foe,dash:f.count+'/3',light:'',duel:'剩 '+f.foe+'　伊諾 '+Math.max(0,f.foe+f.count-Math.floor(f.t/(f.hard?1.6:2.6)))}[f.k]
+ const target={deck:f.count+'/3',bread:f.outro||f.share||f.intro>0?'':Math.max(0,Math.ceil(28-f.t))+' 秒',pool:'水量 '+f.foe,bird:'齒輪 '+f.foe,guard:['浪 '+f.count+'/3','找鏽扣','解扣 '+f.count+'/3'][f.stage],aim:'剩 '+f.foe,dash:f.count+'/3',light:'',duel:'剩 '+f.foe+'　伊諾 '+Math.max(0,f.foe+f.count-Math.floor(f.t/(f.hard?1.6:2.6)))}[f.k]
  const cd=f.t<f.blink?'　瞬移 '+(f.blink-f.t).toFixed(1):f.t<f.next?'　星葉 '+(f.next-f.t).toFixed(1):f.k!=='guard'&&f.beam>0?'　光 '+Math.ceil(f.beam):''
  const values=[chapterFights[f.k]+'　'+target+(drills.includes(f.k)?'　'+f.t.toFixed(1)+' s':''),'♥'.repeat(f.hp)+'　✦ '+Math.floor(save.mpCur)+cd,f.t<f.until?f.tip:fieldGuide(f)]
+ if(f.k==='bread')values[1]=''
  ;[...$('fightTop').children,$('fightHint')].forEach((el,i)=>{if(el.textContent!==values[i])el.textContent=values[i]})
 }
 function fieldHit(){
@@ -5597,19 +5792,12 @@ function checkBeam(){
 function fieldTap(x,y){
  const f=field,k=f.k
  if(k==='light'||k==='guard'&&f.stage===1)return
+ if(k==='bread')return breadTap(f,x,y)
  if(f.intro>0||f.outro)return
  if(k==='deck'){
   if(!f.held&&Math.hypot(x-f.x+24,y-f.y+6)<20){f.held=true;return fieldTip('抱好了！點左邊的欄杆走過去。')}
   if(x<145&&y<250){f.tx=86;f.ty=232;return fieldTip('正往欄杆靠過去，避開紅線！')}
   if(Math.hypot(x-488,y-230)<44){f.tx=488;f.ty=259;return}
- }
- if(k==='bread'){
-  if(Math.hypot(x-(f.trap?301:f.inoX||550),y-250)<40){f.trap=1;tone(520,.14);return fieldTip('伊諾｜我堵住右邊了！你快從左邊攔牠！',2.8)}
-  if(Math.hypot(x-105,y-202)<40){f.share=true;tone(680,.18);return fieldTip('你舉起半個餐包……小精靈放慢了腳步！',2.8)}
-  if(y<156&&Math.abs(x-320)<58){
-   if(f.exitConfirm&&f.t-f.exitConfirm<3)return endField('left')
-   f.exitConfirm=f.t;return fieldTip('確定要放牠走嗎？再點一次上方長桌就能離開。',2.8)
-  }
  }
  if(k==='pool'){
   if(Math.hypot(x-52,y-213)<24){f.gate=!f.gate;f.pull=false;tone(340);return fieldTip(f.gate?'水又流進來了。':'伊諾｜現在點洞口的木片，把它抽出來！')}
@@ -5681,7 +5869,17 @@ function endField(result){
   after=()=>landAtDock(save)
  }else if(k==='bread'){
   if(result==='caught')gainMedal('charm')
-  lines=[{caught:'你張開外套，兜住了小精靈。牠把餐包往你懷裡一塞，連帽子上的鈴鐺都跑掉了。',share:'你把餐包掰成兩半。小精靈坐在桌沿，跟你一人一半，還把奶油推給了伊諾。',left:'伊諾望著桌底歎了口氣。「好吧。希望牠至少會把盤子洗了。」',escaped:'小精靈躲進桌底，朝你吐了吐舌頭。伊諾只搶回半張包餐包的紙。'}[result]]
+  if(walk(3,f.x,f.y)){
+   Object.assign(player,{x:f.x,y:f.y,face:f.face,back:false,dir:f.face>0?'E':'W'})
+   Object.assign(cat,{x:f.x>70?f.x-25:f.x+25,y:f.y+4})
+   trail=[]
+  }
+  lines={
+   caught:['牠一頭撞進你張開的外套裡。你趕緊鬆手，牠把餐包往你懷裡一塞，飛走了。','伊諾｜你聽，口袋裡有聲音。牠把帽子上的鈴鐺落在你這兒了！'],
+   share:['你把另一個餐包掰開，攤在手心。小精靈在桌邊坐下，先把懷裡那個還給了伊諾。','伊諾｜謝啦。欸，奶油要不要也分你一點？','牠嘴裡還塞著麵包，兩隻手已經伸出來了。'],
+   left:['你往旁邊讓了讓。小精靈抱緊餐包，鑽回了桌底。','伊諾｜好啦，給牠吃。走，我們去跟柚婆再要一個。'],
+   escaped:['牠往桌底一鑽，又掀開桌布，朝你吐了吐舌頭。','伊諾｜我剛剛還以為我抓到了。你看，只剩這張包麵包的紙。']
+  }[result]
  }else if(k==='pool'){
   gainMedal('drop',1)
   lines=[{open:'你抽開木片。水泡立刻鑽進細縫，過了一會兒，又探出半張臉看你。',dry:'水門一關，水泡縮成小小一顆。你用葉片把牠送回水道。',away:'牠一路追你，離水池越遠，身子越小。伊諾用杯子接住牠，送回了池子。',won:'最後一片葉子碰到水泡，牠輕輕打了個嗝，縮成一顆水珠。'}[result],'伊諾擰乾袖口。「我想，我現在可以去吃早餐了。」']
@@ -5706,32 +5904,31 @@ function tickField(dt){
  const f=field,k=f.k
  if(f.outro){
   f.outro.t+=dt;f.flash=Math.max(0,f.flash-dt)
+  if(k==='bread')breadOutro(f,dt)
   if(f.outro.t>=f.outro.d)return endField(f.outro.result)
   if(mode==='skirmish')updateReadout();return
  }
- if(f.intro>0){
+ if(f.intro>0&&k!=='bread'){
   f.intro=Math.max(0,f.intro-dt)
   if(k==='bird'){
    const q=smoothStep(1-f.intro/1.1)
    f.ex=117+400*q;f.ey=229-104*q-80*Math.sin(PI*q)
   }
-  if(k==='bread'){
-   const p=1-f.intro/1.7
-   f.ex=140+p*250;f.ey=195-Math.sin(p*PI)*44+p*30
-  }
   if(mode==='skirmish')updateReadout();return
  }
- f.t+=dt;f.inv=Math.max(0,f.inv-dt);f.flash=Math.max(0,f.flash-dt)
+ if(k!=='bread'||!f.intro&&!f.share)f.t+=dt
+ f.inv=Math.max(0,f.inv-dt);f.flash=Math.max(0,f.flash-dt)
  save.mpCur=Math.min(save.mp,save.mpCur+dt*.35)
  const t=f.t
  // Keep WASD / Arrow key movement consistent with regular exploration in all walking minigames
- const canWalk=['deck','bread','pool','bird'].includes(k)||(k==='guard'&&f.stage!==1)
+ const canWalk=['deck','pool','bird'].includes(k)||k==='bread'&&!f.share||(k==='guard'&&f.stage!==1)
  const kx=canWalk?(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0):0
  const ky=canWalk?(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0):0
  if(kx||ky){
+  if(k==='bread'){f.moved=true;f.aimDrop=false}
   const len=Math.hypot(kx,ky)||1
   f.x=f.tx=Math.max(35,Math.min(604,f.x+kx/len*dt*148))
-  f.y=f.ty=Math.max(206,Math.min(288,f.y+ky/len*dt*148))
+  f.y=f.ty=Math.max(k==='bread'?290:206,Math.min(k==='bread'?311:288,f.y+ky/len*dt*148))
   if(kx)f.face=Math.sign(kx)
   f.walk=true
  }else{
@@ -5746,18 +5943,7 @@ function tickField(dt){
   if(Math.abs(f.x-f.bx)<27&&Math.abs(f.y-f.by)<20&&!f.inv){fieldHit();f.tx=Math.max(40,f.x-36)}
   if(t>=3*(f.count+1)&&++f.count===3)return endField(f.saved?'help':f.held?'cat':'rail')
  }else if(k==='bread'){
-  f.inoX=(f.inoX||550)+((f.trap?301:550)-(f.inoX||550))*Math.min(1,dt*6)
-  if(f.share){
-   const a={x:f.ex,y:f.ey};moveField(a,f.x,f.y-15,dt*145);f.ex=a.x;f.ey=a.y
-  }else{
-   f.ex=(f.trap?190:330)+(f.trap?90:220)*Math.cos(t*(f.trap?1.15:1.35))
-   f.ey=226+37*Math.sin(2.7*t)
-  }
-  if(Math.hypot(f.x-f.ex,f.y-15-f.ey)<34){
-   f.outro={result:f.share?'share':'caught',t:0,d:1.35};f.flash=.5;tone(f.share?784:920,.32)
-   fieldTip(f.share?'小精靈開心地接過半個餐包！':'抓到啦！歪帽小精靈停住了！',2);return
-  }
-  if(t>=28){f.outro={result:'escaped',t:0,d:1.0};fieldTip('小精靈溜進桌底不見了……',2);return}
+  flyBread(f,dt)
  }else if(k==='pool'){
   if(f.pull&&!f.gate&&f.x<120)return endField('open')
   const a={x:f.ex,y:f.ey},away=Math.abs(f.ex-320)>154
@@ -5848,14 +6034,16 @@ function paintField(){
   const focusX=f.intro>0?Math.max(243,Math.min(397,f.x+60)):f.saved||f.held?Math.max(262,Math.min(378,(f.x+110)*0.55)):312
   targetCam={cx:focusX,cy:f.intro>0?228:220,zoom:f.intro>0?1.32:f.saved||f.held?1.22:1.14}
  }else if(k==='bread'){
-  const focusX=f.intro>0?Math.max(265,Math.min(375,x)):Math.max(302,Math.min(338,320+(f.x-320)*0.08))
-  targetCam={cx:focusX,cy:f.intro>0?222:210,zoom:f.intro>0?1.24:1.06}
+  // Frame the reveal and the handoff only. No tracking during the chase.
+  const q=f.quiet?0:f.intro?Math.sin(PI*f.intro/f.rise):f.outro?Math.sin(PI*f.outro.t/f.outro.d):0
+  const z=1+(f.intro ? .16 : .34)*q
+  targetCam={cx:x,cy:f.intro?182:y,zoom:z}
  }else if(k==='pool'){
   targetCam={cx:f.gate?230:180,cy:218,zoom:1.12}
  }else if(k==='bird'){
   targetCam={cx:320,cy:204,zoom:1.08}
  }
- const smooth=Math.min(1,0.14)
+ const smooth=k==='bread'?1:.14
  fieldCam={
   cx:fieldCam.cx+(targetCam.cx-fieldCam.cx)*smooth,
   cy:fieldCam.cy+(targetCam.cy-fieldCam.cy)*smooth,
@@ -5919,38 +6107,7 @@ function paintField(){
    if(f.saved)fightText(488,196,'謝了！')
   }
  }else if(k==='bread'){
-  // Use the real live banquet hall table & companions seamlessly (no floating fake tables!)
-  if(imgs.prop_banquet?.naturalWidth)drawProp('prop_banquet',320,214)
-  oval(105,207,18,7,ivory);oval(105,202,14,8,'#bf7131');box(99,196,3,8,gold);box(107,196,3,8,gold)
-  halo(105,202,16,'#ffe684cc')
-  person('lia',184,218,1)
-  const ix=f.inoX||550
-  person('ino',ix,276,-1,f.trap&&Math.abs(ix-301)>6?t*12:0)
-  kitty(f.x-26,f.y+5,f.face,f.walk?t*12:0,false,1,f.face>0?'SE':'SW')
-  if(f.intro<=0&&!f.outro){
-   if(!f.share&&!f.trap){
-    guidePath(f.x,f.y-10,x,y-4,'#ffe67a')
-    bobArrow(x,y-36,'down','追小精靈！')
-    bobArrow(105,172,'down','或分牠一半','#ffe58a')
-    bobArrow(ix,204,'down','點伊諾包抄','#8cf0ff')
-   }else if(f.share){
-    guidePath(x,y,f.x,f.y-16,'#ffe58a')
-    bobArrow(f.x,f.y-58,'down','等牠自己靠近','#ffe58a')
-   }else{
-    guidePath(f.x,f.y-10,x,y-4,'#7ff7c8')
-    bobArrow(x,y-36,'down','包抄抓牠！','#7ff7c8')
-   }
-  }
-  if(f.share){bayerGlow(f.x,f.y-20,34,'#ffe58a',.25,2);star(f.x,f.y-42+round(Math.sin(t*6)*3),5,'#fff4b8')}
-  if(f.intro>0){
-   bayerGlow(x,y,36,'#ffdc7a',.26,2)
-   fightText(x,y-34,'啊！餐包！')
-  }
-  if(f.outro){
-   bayerGlow(x,y,48,f.outro.result==='share'?'#ffe58a':'#8ef4ff',.32,2)
-   for(let i=0;i<8;i++)star(x+round(Math.cos(i*PI/4+t*4)*28*(.5+f.outro.t)),y+round(Math.sin(i*PI/4+t*4)*22*(.5+f.outro.t)),3,ivory)
-  }
-  if(!drawFrame(imgs.sp_imp_run,Math.floor((f.intro>0?time:t)*9)%4,x,y-2,48,48,1))c.drawImage(imgs.enemy_imp,x-21,y-25,42,44)
+  paintBread(f)
  }else if(k==='pool'){
   for(const [r,h,col] of [[87,21,'#131f36'],[86,19,'#aa7853'],[84,18,'#f3c788'],[79,16,'#35567c'],[77,14,'#479bba']])oval(320,194,r,h,col)
   for(let i=0;i<22;i++)box(254+i*6,188+(i*13)%12,3+round(2*Math.sin(t*3+i)),1,'#b3ebff')
@@ -6045,7 +6202,7 @@ function paintField(){
   if(f.inv>0)halo(f.x,f.y-24,26,'#b2eeff')
   const casting=!!(f.shot&&t-f.shot[4]<.52)
   if(casting){window.castStart=time-(t-f.shot[4]);window.castDur=.52;window.castLoop=false}
-  origin=person('me',f.x,f.y,f.face,f.walk?t*19:0,false,1,null,f.face>0?'E':'W',!!f.held,casting?'cast':null)
+  origin=person('me',f.x,f.y,f.face,f.walk?(k==='bread'?f.clock:t)*19:0,false,1,null,f.face>0?'E':'W',!!f.held,casting?'cast':null)
  }
  if(f.t<f.until&&f.tip.includes('｜')&&k==='guard'){
   const [who,msg]=f.tip.split('｜')
@@ -14648,6 +14805,7 @@ function world(t){
   stack.push([player.y,()=>person('me',player.x,player.y,player.face,player.m,player.back,1,null,player.dir,!!save.hold,pPose)])
   if(!save.hold)stack.push([cat.y,()=>kitty(cat.x,cat.y,cat.face,cat.m,false,1,cat.dir)])
  }
+ if(save.n===3)hallBread(dt,stack,guideActive)
  stack.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]())
  if(typeof drawCorridorOverlay==='function')drawCorridorOverlay()
  window.drawMagicFront?.(save.n,dt,steps,guideActive)
@@ -14661,11 +14819,6 @@ function world(t){
  c.restore()
  if(save.n===6&&corridorBattle)armorCamera(corridorBattle)
  if(save.n===7)drawCage(117,254)
- if(save.n===3&&!save.morning&&save.lia&&!save.done&&!save.deeds?.bread&&mode==='play'){
-  const y=166+round(Math.sin(time*3)*5)
-  drawFrame(imgs.sp_imp_run,Math.floor(time*8)%4,485,y-5,46,46)
-  if(guideActive)fightText(488,123,'飛走的餐包')
- }
  if(save.n===8&&save.lesson?.complete&&mode==='play')fightText(352,221,'伊諾 · 對練')
  paintProp()
  if(mode==='beacon')drawPierLight()
@@ -14708,12 +14861,14 @@ W.onpointermove=e=>{
   const b=W.getBoundingClientRect(),sx=(e.clientX-b.left)*640/b.width,sy=(e.clientY-b.top)*360/b.height
   const [x,y]=typeof toFieldWorld==='function'?toFieldWorld(sx,sy):[sx,sy]
   const k=field.k,shootable=['aim','duel'].includes(k)||field.aim||(['pool','bird'].includes(k)||k==='guard'&&field.stage===2)&&(y<206||Math.hypot(x-field.ex,y-field.ey)<64)
+  if(k==='bread'){W.style.cursor=breadTarget(field,x,y)==='floor'?'default':'pointer';return}
   W.style.cursor=shootable?'crosshair':field.jump?'pointer':'default';return
  }
  if(mode!=='play'){if(hoveredId){hoveredId=window.hoveredId=null;W.style.cursor='default'}hoveredEnemy=null;return}
  let b=W.getBoundingClientRect(),x=(e.clientX-b.left)*640/b.width,y=(e.clientY-b.top)*360/b.height;
  hoveredEnemy=typeof findCorridorEnemy==='function'?findCorridorEnemy(x,y):null;
  if(hoveredEnemy){hoveredId=window.hoveredId=null;W.style.cursor='crosshair';return}
+ if(nearImp(x,y)){hoveredId=window.hoveredId='breadImp';W.style.cursor='pointer';return}
  let hit=hitTest(x,y);
  let id=hit==='bes'?'bes':(hit?hit.id:null);
  if(id!==hoveredId){hoveredId=window.hoveredId=id;W.style.cursor=id?'pointer':'default'}
@@ -14740,7 +14895,7 @@ W.onpointerdown=e=>{
   const o=scene.find(a=>a.id===nearbySpells()[0][1])
   if(Math.abs(x-o.x)<50&&Math.abs(y-o.y+43)<42)return chooseProp()
  }
- if(save.n===3&&!save.morning&&save.lia&&!save.done&&!save.deeds?.bread&&Math.hypot(x-486,y-164)<35)return breadStart()
+ if(nearImp(x,y))return breadStart()
  // Click enemy in corridor battle to cast Nature Skill「星葉微擊」
  if(armorActive()&&corridorBattle.aim==='blink'){corridorBattle.aim=null;blinkTo(x,y);return}
  if(typeof hitCorridorEnemy==='function'&&hitCorridorEnemy(x,y))return
@@ -15007,6 +15162,7 @@ function storyHook(s=save){
  if(s.n===2)return '城堡亮著會旋轉的水晶路燈。穿過庭院推開大門，裡頭好像已經開飯了！'
  if(s.n===3&&!s.morning){
   if(!s.lia)return '大廳中央的噴泉乾得一滴水都沒有，旁邊有名短髮女孩正在朝你招手。'
+  if(!s.done&&s.lia&&!s.deeds?.bread)return '右邊長桌上方有個小傢伙抱著伊諾的餐包。點牠可以追過去，也可以直接回長桌吃飯。'
   if(!s.done)return '晚宴快開始了，你可以先逛逛大廳（柚婆、洛恩、壁爐），再回長桌坐下。'
   return '合照收好了！晚宴結束後回長桌休息，準備迎接明天的怪事吧。'
  }
