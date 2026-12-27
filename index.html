@@ -2652,13 +2652,14 @@ function alignStars(){
   say(['兩組窗框疊成一組。昨晚紙上的小星星，剛好蓋住今早那顆。','伊諾｜它真的一整晚都沒動！','莉亞｜那你昨晚睡在哪兒？','伊諾｜宿舍啊。','莉亞｜昨晚拍照你站在這條線上，現在也站在這裡。那你在這裡站了一夜？','伊諾｜好啦。我們只知道昨晚跟現在，它都在第二格。','背後傳來一聲「滴答」。','我｜昨天池底只有一小灘水，現在都快淹到第一道刻痕了。'],resume,'trace')
   },'對上了。兩顆星都在第二格。')
  }
- view.down=p=>{drag={...p,dx,dy}}
+ view.down=p=>{drag={...p,dx,dy,touch:p.touch}}
+ view.cancel=()=>{if(drag){dx=drag.dx;dy=drag.dy;drag=null}}
  view.move=p=>{
   dx=Math.max(-79,Math.min(79,drag.dx+p.x-drag.x))
   dy=Math.max(-53,Math.min(53,drag.dy+p.y-drag.y))
  }
  view.up=p=>{
-  if(Math.hypot(p.x-drag.x,p.y-drag.y)<3){drag={x:210,y:78,dx:0,dy:0}}
+  if(Math.hypot(p.x-drag.x,p.y-drag.y)<(drag.touch?6:3)){drag={x:210,y:78,dx:0,dy:0}}
   view.move(p);check()
  }
 }
@@ -2877,6 +2878,7 @@ function point3(e){
 }
 function press3(e){
  const v=detail3,p=point3(e)
+ p.touch=e.pointerType==='touch'
  if(v.next||v.pointer!=null||(!v.still&&performance.now()-v.start<500))return
  if(p.y<0){
   if(p.x<68)return resume()
@@ -3314,9 +3316,12 @@ function balanceWest(){
  view.up=p=>{
   if(!drag)return
   view.move(p)
-  const {i,drawer,move,tray}=drag
+  const {i,drawer,move,tray,start:dragStart}=drag
   drag=null
-  if(drawer)return open()
+  if(drawer){
+   if(move&&p.y<dragStart.y+8){view.hint='把抽屜往下拉，也可以直接點一下。';return}
+   return open()
+  }
   if(move&&(tray?p.y<113:p.x<234||p.x>405||p.y<24||p.y>115)){
    view.hint=tray?'把銅塊放回底下的架子。':'莉亞｜往右邊的吊盤放。直接點銅塊也可以。';return
   }
@@ -3326,7 +3331,7 @@ function balanceWest(){
   view.hint=total()===5?'莉亞｜對齊了！拉中間發亮的抽屜。':'托盤上有 '+total()+' 格。'+(total()<5?'右邊還太高，試試加重。':'右邊太低了。點托盤上的銅塊拿下來。')
  }
  function open(){
-  if(total()!==5){tone(115,.2);view.hint='卡住了。莉亞把尺靠近金線。「還差 '+Math.abs(total()-5)+' 格。」';return}
+  if(total()!==5){tone(115,.2);view.hint=total()>5?'莉亞｜右盤太重了，多了 '+(total()-5)+' 格。點一下盤上的銅塊就能拿下來。':'莉亞｜右盤還差 '+(5-total())+' 格。再加一點。';return}
   tone(100,.3,.055);tone(63,.55,.05,.16)
   opened=performance.now()
   complete3(view,()=>{
@@ -4535,7 +4540,7 @@ function towerStory(now,shot){
  push3(x+pan,y-3,1.91,q)
 }
 function bellChoice5(){
- let action=null
+ let action=null,startY=0,pull=0
  const v=detailView3('歸航鐘',581,122,'拉鐘繩陪伊諾敲鐘，或拿起相機替莉亞拍照。',now=>{
   c.drawImage(imgs.belfry,-421,-91,840,460)
   box(0,0,420,159,'#16142c80')
@@ -4543,21 +4548,22 @@ function bellChoice5(){
   wood15(84,114,102,20)
   edge(115,75,26,13,'#ae843e');edge(99,84,66,31,'#764728')
   edge(102,89,60,21,'#22213b');oval(131,99,16,16,gold);oval(131,99,12,12,ink);oval(131,99,8,8,'#3b7093');star(128,96,3)
-  const y=105+(action==='ino'&&v.next?27*smoothStep((now-v.done)/660):0)
+  const y=105+(v.next&&action==='ino'?pull+(27-pull)*smoothStep((now-v.done)/460):pull)
   streak(342,59,342,y,'#603813',7);streak(342,59,342,y,gold,3)
   oval(342,y,10,10,'#bd742d');star(342,y,6,ivory)
   if(action==='lia'&&v.next&&!v.still&&now-v.done<260)box(0,0,420,159,'#fffad885')
   westText('替莉亞拍照',133,151);westText('和伊諾拉鐘',326,151)
  })
  v.down=p=>{
-  if(p.x>295&&p.x<395)action='ino'
+  if(p.x>295&&p.x<395){action='ino';startY=p.y}
   else if(p.x>78&&p.x<189&&p.y>60)action='lia'
   else v.hint='右邊是鐘繩，左邊桌上放著莉亞的相機。'
  }
- v.move=()=>{}
- v.cancel=()=>action=null
- v.up=()=>{
+ v.move=p=>{if(action==='ino')pull=Math.max(0,Math.min(27,p.y-startY))}
+ v.cancel=()=>{action=null;pull=0}
+ v.up=p=>{
   if(!action)return
+  if(action==='ino'&&(p.x<285||p.y<startY-14)||action==='lia'&&(p.x<67||p.x>200))return v.cancel()
   v.done=performance.now()
   complete3(v,()=>chime(action),action==='ino'?'伊諾｜一、二……一起拉！':'莉亞｜這一次，我會記得睜開眼睛。',960)
  }
@@ -4820,7 +4826,7 @@ function lightBench(stage){
  const mirrors=dual?[{x:155,y:112,a:7*PI/12},{x:155,y:38,a:7*PI/12}]:[{x:206,y:origin.y,a:PI/2}]
  let live=false,ray=null,drag=null,started=0,lastTick=0
  const view=detailView3(dual?'飛翼郵筒 · 雙鏡引光':'引光術 · 練習鏡台',dual?575:454,165,'點左邊發光的杖尖施法，消耗 1 點魔力。',paint)
- view.help=['唐老師','點主角手中的光點。光照偏了也不用再施法。','拖動鏡子兩端的銅釘。也可以點一下轉一格。',dual?'先讓下面的光往上走，再轉上面的鏡子。':low?'讓鏡子左邊高、右邊低。':'讓鏡子左邊低、右邊高。']
+ view.help=['唐老師','點主角手中的光點。光照偏了也不用再施法。','拖鏡框轉向。點左半邊退一格，點右半邊進一格。',dual?'先讓下面的光往上走，再轉上面的鏡子。':low?'讓鏡子左邊高、右邊低。':'讓鏡子左邊低、右邊高。']
  const path=()=>traceLessonRay(origin,mirrors,target,1,0,410,151,11)
  const reached=r=>r?.lit&&(!dual||r.hits.length===2)
  function cast(){
@@ -4828,7 +4834,7 @@ function lightBench(stage){
   if((save.mpCur??save.mp)<1){view.hint='魔力還不夠，退後休息一下，等魔力恢復。';tone(165,.13);return}
   save.mpCur=(save.mpCur??save.mp)-1;live=true;persist()
   started=performance.now()
-  view.hint=dual?'先轉下面那面鏡子，讓光往上走。':'拖鏡面轉向，或點一下轉一格。光要照進星燈。'
+  view.hint=dual?'先轉下面那面鏡子，讓光往上走。':'拖鏡面轉向，或點左右兩端微調，把光送進星燈。'
   tone(440,.23,.025);tone(660,.45,.032,.08);tone(990,.5,.024,.19)
  }
  function check(){
@@ -4950,7 +4956,7 @@ function lightBench(stage){
   if(!drag)return
   view.move(p)
   const {m,moved}=drag
-  m.a=(round(m.a*12/PI)+(moved?0:1))*PI/12
+  m.a=(round(m.a*12/PI)+(moved?0:drag.p.x<m.x-5?-1:1))*PI/12
   drag=null;tone(490,.11,.021)
   const r=path()
   view.hint=dual?(r.hits.length<2?'先讓下面那面鏡子把光送到上面。':'莉亞｜接到了！現在轉上面那一面。'):'唐老師｜看光落在哪裡。繼續轉鏡子，不用再施法。'
@@ -5272,7 +5278,7 @@ function lightStation(id){
  function paint(){
   player=actor((straight?230+16*d.offset:430)-16,258)
   const lit=s.live&&pierRay().lit
-  hint(!s.live?'點發光的杖尖，用 1 點魔力施放引光術。':lit?'對準了！點發亮的星燈，扣緊燈座。':straight?'伊諾｜點腳邊的白點挪步，讓光穿過銅板的縫。':'莉亞｜拖鏡子或點左右兩端，把光送到右邊的燈。')
+  hint(!s.live?'點發光的杖尖，用 1 點魔力施放引光術。':lit?'對準了！點發亮的星燈，扣緊燈座。':straight?'伊諾｜沿白點拖動或輕點挪步，讓光穿過銅板的縫。':'莉亞｜拖鏡子或點左右兩端，把光送到右邊的燈。')
   if(lit)tone(988,.35)
   persist()
  }
@@ -5674,7 +5680,7 @@ function startField(k,hard=false){
  if(k==='guard'&&f.stage===2){f.count=Math.min(2,save.landing.links||0);[f.ex,f.ey]=locks7[f.count]}
  if(k==='bird'){f.foe=3;f.pend=320;f.ex=117;f.ey=229}
  if(k==='bread')beginBread(f)
- if(k==='deck'){f.x=f.tx=315;f.held=!!save.hold}
+ if(k==='deck'){f.x=f.tx=315;f.held=!!save.hold;f.bx=690;f.by=255;f.inoX=488;fieldCam={cx:320,cy:180,zoom:1}}
  if(k==='duel'||k==='aim')f.foe=hard?7:5
  if(k==='light')f.angle=hard?5:1
  fieldButtons()
@@ -5793,11 +5799,14 @@ function fieldTap(x,y){
  const f=field,k=f.k
  if(k==='light'||k==='guard'&&f.stage===1)return
  if(k==='bread')return breadTap(f,x,y)
- if(f.intro>0||f.outro)return
+ if(f.intro>0&&k!=='deck'||f.outro)return
  if(k==='deck'){
   if(!f.held&&Math.hypot(x-f.x+24,y-f.y+6)<20){f.held=true;return fieldTip('抱好了！點左邊的欄杆走過去。')}
-  if(x<145&&y<250){f.tx=86;f.ty=232;return fieldTip('正往欄杆靠過去，避開紅線！')}
-  if(Math.hypot(x-488,y-230)<44){f.tx=488;f.ty=259;return}
+  if(x<145&&y<250){f.tx=86;f.ty=231;return fieldTip('正往欄杆靠過去，避開紅線！')}
+  if(!f.saved&&Math.hypot(x-488,y-230)<48){
+   f.tx=479;f.ty=229;return fieldTip('伊諾｜我抓住欄杆了，從旁邊拉我！')
+  }
+  f.tx=Math.max(35,Math.min(604,x));f.ty=Math.max(206,Math.min(288,y));return
  }
  if(k==='pool'){
   if(Math.hypot(x-52,y-213)<24){f.gate=!f.gate;f.pull=false;tone(340);return fieldTip(f.gate?'水又流進來了。':'伊諾｜現在點洞口的木片，把它抽出來！')}
@@ -5812,7 +5821,7 @@ function fieldTap(x,y){
  const isShootable=['pool','bird','aim','duel'].includes(k)||k==='guard'&&f.stage===2
  const fireLeaf=()=>{
   f.aim=false
-  if(f.t<f.next)return
+  if(f.t<f.next)return fieldTip('等杖尖亮起來，再點一下。',f.next-f.t)
   f.next=f.t+.62-.04*craft('leaf')
   if(Math.abs(x-f.x)>1)f.face=Math.sign(x-f.x)
   f.shot=[f.x,f.y-29,x,y,f.t];tone(620,.14)
@@ -5936,7 +5945,15 @@ function tickField(dt){
  }
  if(k==='deck'){
   if(!f.saved&&Math.hypot(f.x-488,f.y-259)<36){f.saved=true;fieldTip('伊諾｜抓到了！先站穩。')}
-  if(f.x<124&&f.t>2.2)return endField(f.saved?'help':f.held?'cat':'rail')
+  if(f.saved){
+   const dx=f.x+29-f.inoX
+   f.inoX+=Math.sign(dx)*Math.min(Math.abs(dx),dt*158)
+   f.inoWalk=Math.abs(dx)>2
+  }
+  if(Math.hypot(f.x-83,f.y-226)<38&&f.t>2.2){
+   f.outro={result:f.saved?'help':f.held?'cat':'rail',t:0,d:.72}
+   f.walk=false;f.inoWalk=false;fieldTip('船夫｜站穩了！靠岸囉。');return
+  }
   const p=t%3
   f.bx=f.count%2===0?690-350*(p-1):350*(p-1)-50
   f.by=[255,215,278][f.count]
@@ -6031,8 +6048,9 @@ function paintField(){
  // Smooth cinematic zoom-in focusing directly on characters & active objective!
  let targetCam={cx:320,cy:180,zoom:1}
  if(k==='deck'){
-  const focusX=f.intro>0?Math.max(243,Math.min(397,f.x+60)):f.saved||f.held?Math.max(262,Math.min(378,(f.x+110)*0.55)):312
-  targetCam={cx:focusX,cy:f.intro>0?228:220,zoom:f.intro>0?1.32:f.saved||f.held?1.22:1.14}
+  const q=f.intro?smoothStep(f.intro/1.2):0
+  const home=f.saved||f.held||f.outro
+  targetCam={cx:home?270:309+q*22,cy:218,zoom:home?1.19:1.08+q*.08}
  }else if(k==='bread'){
   // Frame the reveal and the handoff only. No tracking during the chase.
   const q=f.quiet?0:f.intro?Math.sin(PI*f.intro/f.rise):f.outro?Math.sin(PI*f.outro.t/f.outro.d):0
@@ -6043,6 +6061,7 @@ function paintField(){
  }else if(k==='bird'){
   targetCam={cx:320,cy:204,zoom:1.08}
  }
+ if(k==='deck'&&reduced18())targetCam={cx:320,cy:180,zoom:1}
  const smooth=k==='bread'?1:.14
  fieldCam={
   cx:fieldCam.cx+(targetCam.cx-fieldCam.cx)*smooth,
@@ -6086,10 +6105,12 @@ function paintField(){
   // Subtle in-world sliding hazard lane directly on the wooden deck planks
   box(0,f.by-11,640,22,'#fb433a38')
   for(let i=20;i<620;i+=56)streak(i,f.by-4,i+(f.count%2?9:-9),f.by,ivory,1.5)
-  chest(f.bx,f.by+7,'bag');person('ino',488,259,-1)
+  chest(f.bx,f.by+7,'bag');person('ino',f.inoX,259,-1,f.inoWalk?t*18:0)
   halo(83,222,18,'#ffe684dd')
   if(!f.held)kitty(f.x-24,f.y+4,1,f.walk?t*12:0,false,1,'SE')
-  if(f.intro>0){
+  if(f.outro){
+   if(!f.saved)fightText(488,196,'我沒事！')
+  }else if(f.intro>0){
    drawBubble(488,214,'wow',1)
    bobArrow(488,184,'down','伊諾',gold)
    guidePath(f.x,f.y-10,83,228,'#8cf0ff')
@@ -6104,7 +6125,7 @@ function paintField(){
     guidePath(f.x-12,f.y-10,96,228,'#7ff7c8')
     bobArrow(116,214,'left','② 往左走到欄杆！','#7ff7c8')
    }
-   if(f.saved)fightText(488,196,'謝了！')
+   if(f.saved)fightText(f.inoX,196,f.outro?'站穩了！':'我跟著你！')
   }
  }else if(k==='bread'){
   paintBread(f)
@@ -6298,7 +6319,26 @@ function handleMagicPointer(e){
   const straight=station.id==='slit',tip=pierRay().points[0]
   if(station.live&&pierRay().lit&&Math.hypot(x-(straight?230:563),y-(straight?126:146))<36){station.latch();return true}
   if(Math.hypot(x-tip.x,y-tip.y)<27){station.cast();return true}
-  if(straight){if(y>243)station.setOffset(round((x-214)/16));return true}
+  if(straight){
+   if(y>243&&Math.abs(x-214)<79){
+    const id=e.pointerId,active=station
+    const slide=v=>{
+     if(v.pointerId!==id||station!==active||mode!=='beacon')return
+     const offset=Math.max(-3,Math.min(3,round((local(v)[0]-214)/16)))
+     if(offset!==save.landing.offset)active.setOffset(offset)
+    }
+    const stop=v=>{
+     if(v.pointerId!==id)return
+     if(v.type==='pointerup')slide(v)
+     W.removeEventListener('pointermove',slide)
+     for(const type of ['pointerup','pointercancel','lostpointercapture'])W.removeEventListener(type,stop)
+    }
+    W.setPointerCapture(id);slide(e)
+    W.addEventListener('pointermove',slide)
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])W.addEventListener(type,stop)
+   }
+   return true
+  }
  }
  const boss=battle&&field.k==='guard'
  if(boss&&Math.hypot(x-510,y-230)<33){castBeam();return true}
@@ -6314,15 +6354,18 @@ function handleMagicPointer(e){
  }
  W.setPointerCapture(e.pointerId)
  const move=v=>{
-  if(token!==seq)return
+  if(token!==seq||v.pointerId!==e.pointerId)return
   const [px,py]=local(v),u=px-ax,w=py-ay
-  if(Math.hypot(u+ax-x,w+ay-y)<5)return
+  if(Math.hypot(u+ax-x,w+ay-y)<5||Math.hypot(u,w)<8)return
   moved=true;setAngle(round(Math.atan2(w,u)*12/PI))
  }
  function finish(v){
+  if(v.pointerId!==e.pointerId)return
   W.removeEventListener('pointermove',move);W.removeEventListener('pointerup',finish);W.removeEventListener('pointercancel',finish)
   if(token!==seq)return
-  if(!moved&&v.type==='pointerup')setAngle(origin+(x<ax?-1:1))
+  if(v.type==='pointercancel')return setAngle(origin)
+  move(v)
+  if(!moved)setAngle(origin+(x<ax-5?-1:1))
  }
  W.addEventListener('pointermove',move);W.addEventListener('pointerup',finish);W.addEventListener('pointercancel',finish)
  return true
@@ -6531,6 +6574,9 @@ function fallInteract(id){
 function hitFork(){
  const a=save.autumn
  if(!puppet||puppet.cool>0)return
+ player.face=player.x<391?1:-1;player.dir=player.face===1?'E':'W'
+ steps=[];routeTo=null;player.m=0
+ window.castStart=time;window.castDur=.34;window.castLoop=false
  puppet.cool=.45;castUntil=time+.34;tone(610,.12);window.castFx?.('burst',391,181)
  if(++a.hits>=3)return clearPuppet('leaf')
  persist()
@@ -6647,7 +6693,7 @@ function fallPress(e){
    return true
   }
   relay.assist=false
-  if(x>515&&y>150&&player.x>=509)handoff()
+  if(x>506&&y>108&&player.x>=509)handoff()
   else if(!tryDoubleTapBlink(x,y))walkTo({x:Math.min(599,x),y:Math.max(204,Math.min(320,y))})
   return true
  }
@@ -6656,7 +6702,7 @@ function fallPress(e){
   if(a.load.some(v=>v>=0)){toast('先把船上的箱子拖回岸上，再換船。');return true}
   a.wide=!a.wide;persist();tone(420);return true
  }
- const piece=fallPieces().find(p=>save.n===11?fallHit(x,y)?.id===p.i:Math.abs(x-p.x)<(p.i==='tag'?28:23)&&Math.abs(y-p.y)<(p.i==='tag'?28:save.n===10?12:21))
+ const piece=fallPieces().sort((a,b)=>Math.abs(a.y-y)-Math.abs(b.y-y)).find(p=>save.n===11?fallHit(x,y)?.id===p.i:Math.abs(x-p.x)<(p.i==='tag'?28:23)&&Math.abs(y-p.y)<(p.i==='tag'?28:save.n===10?18:21))
  if(!piece)return false
  steps=[];routeTo=null;W.setPointerCapture(e.pointerId)
  dragFall={...piece,dx:piece.x-x,dy:piece.y-y,id:e.pointerId,seq,from:{x,y}}
@@ -6666,12 +6712,15 @@ W.addEventListener('pointermove',e=>{
  const d=dragFall;if(!d||d.id!==e.pointerId)return
  const p=fallPoint(e);d.x=p.x+d.dx;d.y=p.y+d.dy
 })
-W.addEventListener('pointercancel',()=>dragFall=null)
+for(const event of ['pointercancel','lostpointercapture'])W.addEventListener(event,e=>{
+ if(dragFall?.id===e.pointerId)dragFall=null
+})
 W.addEventListener('pointerup',e=>{
  const d=dragFall;if(!d||d.id!==e.pointerId)return
  dragFall=null
  if(mode!=='play'||d.seq!==seq)return
  const p=fallPoint(e),a=save.autumn,i=d.i
+ if(save.n!==11){p.x+=d.dx;p.y+=d.dy}
  if(save.n===10){
   if(i==='tag'){
    if(Math.hypot(p.x-495,p.y-233)<55)return clearPuppet('cart')
@@ -6679,6 +6728,7 @@ W.addEventListener('pointerup',e=>{
   }
   const from=liftBoxes(a),tap=dist(p,d.from)<6
   if(!tap&&(p.x<138||p.x>358||p.y<55||p.y>225))return toast('箱子滑回原位了。放到另一個吊盤，或輕點箱子換邊。')
+  if(!tap&&a.weights[i]===+(p.x>248))return toast('還在原來那邊。拖到另一盤，或點箱子換邊。')
   a.weights[i]=tap?1-a.weights[i]:+(p.x>248)
   settle8={from,at:time,i}
   if(evenLift(a)){
@@ -6853,7 +6903,7 @@ function fallOverlay(){
  if(save.n===13&&relay){
   fightText(342,44,['廊橋','廚房後門','鐘樓外梯'][relay.leg]+'　'+relay.t.toFixed(1)+' 秒')
   if(player.x<509)guidePath(player.x+16,player.y-12,535,248,'#ffe67a',34)
-  if(player.x>=509){fightText(548,131,relay.leg===2?'碰旗衝線':'點隊友交棒');bobArrow(558,150,'down',relay.leg===2?'衝線！':'交棒！','#7ff7c8')}
+  if(player.x>=509)bobArrow(558,140,'down',['交給莉亞','交給伊諾','碰旗衝線'][relay.leg],'#7ff7c8')
   if(relay.leg===1&&relay.miss&&!relay.help)bobArrow(311,200,'down','可扶起','#8cf0ff')
   streak(player.x+8,player.y-21,player.x+21,player.y-34,gold,4)
  }
@@ -6882,7 +6932,20 @@ function fallOverlay(){
    const {i}=dragFall,{x,y,warning}=atticDrop9(i,dragFall.x,dragFall.y)
    c.save();c.globalAlpha=warning?.56:1;drawPiece({i,x,y});c.restore()
    text15(warning||'放在這裡',x,y-66,warning?'#ffbca3':ivory,13)
-  }else drawPiece(dragFall)
+  }else{
+   const {x,y,i}=dragFall
+   drawPiece(dragFall)
+   if(save.n===12&&!unloaded(a)&&y>=79&&y<=208&&x>=181&&x<=458){
+    const slot=Math.max(0,Math.min(3,round((x-245)/50))),load=a.load.slice()
+    const other=load.indexOf(slot)
+    if(other>=0)load[other]=load[i]
+    load[i]=slot
+    const next=trimBoat({...a,load})
+    const swap=other>=0&&other!==i?(a.load[i]===-1?'原箱回岸':'兩箱交換'):''
+    const line=next.ok?'船身穩得住':next.m===0?'船身太低':next.m<0?'左邊會沉':'右邊會沉'
+    fightText(320,84,swap?swap+' · '+line:line)
+   }
+  }
  }
  if(save.n===12&&!unloaded(a)&&mode==='play'){
   const p=trimBoat(a)
@@ -7398,9 +7461,112 @@ function winterHit(x,y){
  if(active12())return hit12(x,y)
  return [...scene].reverse().find(o=>Math.abs(x-o.x)<(o.drop?31:24)&&y>=o.y-54&&y<=o.y+9)
 }
+// While holding an object, borrow the current objective line. Do not persist
+// previews or move the camera under a finger. The drop handler owns progress.
+function holdReading(d){
+ const {ch,p,v}=win(),k=d.o.kind,x=round(d.x),y=round(d.y)
+ const dx=d.x-d.from.x,dy=d.y-d.from.y
+ const near=(a,b,r)=>Math.hypot(x-a,y-b)<r
+ const ok=(yes,what,more)=>yes?'✓ '+what:more
+ switch(ch){
+  case 12:
+   if(k==='strip'){
+    const a=54+dx,b=78+dy
+    return ok(Math.abs(a)<=14&&Math.abs(b)<=13,'兩個三角疊上了',Math.abs(a)>14?(a>0?'往左一點':'往右一點'):(b>0?'往上一點':'往下一點'))
+   }
+   break
+  case 13:
+   if(d.o.aim)return ok(Math.hypot(x-d.o.aim[0],y-d.o.aim[1])<=d.o.reach,'可以放手了','對準亮圈')
+   break
+  case 14:
+   if(p==='light'){
+    const {road,fern}=lightState14(v)
+    return ok(road&&!fern,'石頭亮，蕨葉暗',!road?'白石頭還在暗處':'光照到蕨葉了')
+   }
+   break
+  case 15:
+   if(k==='mirror')return ok(x>=44&&x<=211&&y>=78&&y<=139,'光擦過邊緣',x<44||x>211?'沿著銅軌移動':y<78?'往下移一點':'正面還有強光')
+   break
+  case 16:
+   if(d.o.destination){
+    const {tx,ty,r,label}=d.o.destination
+    return ok(Math.hypot(x-tx,y-ty)<=r,'對準'+label,'移到'+label)
+   }
+   break
+  case 17:
+   if(k==='lamp'){
+    const a=lamps17(v),up=p==='near'
+    return ok(up?a.high:a.across,'燈心在青漆之間',up?a.h>95?'往下收':'再拉高些':a.dx>172?'往左收':'再往右些')
+   }
+   break
+  case 18:
+   if(k==='box'){
+    const i=trayRow18(x,y)
+    return i<0?'兩份一起放到同一排':ok(!v.served.includes(i),crew18[i*2]+'和'+crew18[i*2+1],'這一排已經有飯了')
+   }
+   break
+  case 19:
+   if(k==='turn')return ok(x>395,'阿榆接得到','把琴盒朝右轉')
+   if(k==='shim1'||k==='shim2')return ok(near(318,158,61),'套上軸心','把銅圈套到軸心')
+   break
+  case 20:
+   if(k==='clock'||k==='minute')return '關閘時間　'+time20(delay20(x))
+   if(k==='tag')return ok(near(476,228,59),'洛恩接得到','把缺角那張交給洛恩')
+   break
+  case 21:
+   if(k==='mirror'||k==='rail')return ok(y>=201,'壓痕有影子了','光還照在紙面上')
+   break
+  case 22:
+   if(k.startsWith('pot'))return ok(Math.abs(dx)>18||Math.abs(dy)>18,'看得到盆底了','再推開一點')
+   break
+  case 23:
+   if(k==='desk')return ok(Math.abs(x-320)<=60&&Math.abs(y-201)<=45,'餐車過得去','桌腳還擋著餐車')
+   break
+  case 24:
+   if(k==='turn'){
+    const off=v.value+dx-82
+    return ok(Math.abs(off)<=13,'對準了',off>0?'往左退一點':'再向右推')
+   }
+   break
+  case 25:
+   if(k==='tip'){
+    const i=places25.findIndex(([a,b])=>near(a,b,46))
+    return i<0?'沿著路線畫到下一站':'筆尖在'+names25[i]
+   }
+   break
+  case 26:
+   if(k==='tag')return ok(near(123,192,61),'可以掛上了','往左邊的空車移')
+   if(k==='load')return x<238?'先送村口':x>404?'先送湖閘':'選一邊送過去'
+   break
+  case 27:
+   if(k==='loop')return ok(near(435,138,69),'掛住鉤子了','往右上角的鉤子移')
+   if(k==='bell')return ok(dy>20,'鐘繩拉緊了','往下拉')
+   break
+  case 28:
+   if(k==='chair')return ok(near(375,209,57),'挨著莉亞了','把椅子拉到空位')
+   if(k==='finder'||k==='rim')return ok(Math.abs(131+dx)<39,'對準紅毯了',131+dx>0?'往左移一點':'往右移一點')
+   break
+ }
+ return ''
+}
+function showReading(d){
+ if(!d||mode!=='play'||d.seq!==seq||!scene.includes(d.o))return
+ const bar=$('questGo')
+ if(!bar)return
+ const msg=holdReading(d)
+ if(!msg||d.message===msg&&d.bar===bar)return
+ if(d.bar!==bar){d.bar=bar;d.original=[...bar.childNodes]}
+ if(msg.startsWith('✓')&&!d.sounded){tone(734,.1,.012);d.sounded=true}
+ d.message=msg
+ bar.textContent=msg
+}
+function clearReading(d){
+ if(d?.bar?.isConnected)d.bar.replaceChildren(...d.original)
+}
+
 function winterPress(e){
  const p=fallPoint(e),o=winterHit(p.x,p.y)
- if(wDrag)return true
+ if(wDrag||drag12)return true
  if((active13()||active14()||active15()||inEpisode()||active19()||active18()||active17()||active16())&&stage.table&&!o)return true
  if(active12()&&press12(e,p,o))return true
  if(o?.drop){
@@ -7411,13 +7577,18 @@ function winterPress(e){
  return false
 }
 W.addEventListener('pointermove',e=>{
- if(wDrag?.id===e.pointerId)Object.assign(wDrag,fallPoint(e))
+ if(wDrag?.id===e.pointerId){
+  Object.assign(wDrag,fallPoint(e))
+  showReading(wDrag)
+ }
 })
-W.addEventListener('pointercancel',()=>wDrag=null)
+for(const event of ['pointercancel','lostpointercapture'])W.addEventListener(event,e=>{
+ if(wDrag?.id===e.pointerId){clearReading(wDrag);wDrag=null}
+})
 W.addEventListener('pointerup',e=>{
  const d=wDrag
  if(!d||d.id!==e.pointerId)return
- wDrag=null
+ clearReading(d);wDrag=null
  if(d.seq!==seq||mode!=='play'||!scene.includes(d.o))return
  const p=fallPoint(e)
  if(dist(d.from,p)<7)return winterAct(d.o.id)
@@ -8146,12 +8317,17 @@ function press12(e,p,o){
  return false
 }
 W.addEventListener('pointermove',e=>{
- if(drag12?.id===e.pointerId)Object.assign(drag12,fallPoint(e))
+ if(drag12?.id===e.pointerId){
+  Object.assign(drag12,fallPoint(e))
+  showReading(drag12)
+ }
 })
-W.addEventListener('pointercancel',()=>drag12=null)
+for(const event of ['pointercancel','lostpointercapture'])W.addEventListener(event,e=>{
+ if(drag12?.id===e.pointerId){clearReading(drag12);drag12=null}
+})
 W.addEventListener('pointerup',e=>{
  const d=drag12;if(!d||d.id!==e.pointerId)return
- drag12=null
+ clearReading(d);drag12=null
  if(mode!=='play'||seq!==d.seq||!scene.includes(d.o))return
  const u=fallPoint(e)
  if(dist(u,d.from)<6)return winterAct(d.o.id)
@@ -8411,8 +8587,10 @@ function tabletop12(v){
    text12('岸燈收到',157,234,12,'#255378')
    strip12(234+dx,219+dy,b,true)
    text12('按住藍格，讓兩個三角重疊',322,265,12)
-   guidePath(240,215,186,145,'#53aac9',22)
-   bobArrow(186,120,'down','往上對齊！','#8cf0ff')
+   if(!drag12){
+    guidePath(240,215,186,145,'#53aac9',22)
+    bobArrow(186,120,'down','往上對齊！','#8cf0ff')
+   }
   }else{
    strip12(180,141,b,true,true)
    if(a>b){box(444,141,20,21,'#ecac36');box(446,143,16,3,'#fff5a6');box(446,158,16,2,'#b6772d');bobArrow(454,116,'down','多了一格！','#ffe67a')}
@@ -8675,7 +8853,7 @@ function build13(w){
    if(Math.hypot(u-tx,b-ty)<=r)return ok()
    v.misses=(v.misses||0)+1;persist();toast(bad)
   },width)
-  stage.nodes.at(-1).aim=[tx,ty]
+  Object.assign(stage.nodes.at(-1),{aim:[tx,ty],reach:r})
  }
  const again=(s)=>{wRefresh();if(s)toast(s)}
  if(p==='room'){
@@ -10346,6 +10524,7 @@ function build16(w){
  const pair=(kind,name,x,y,tx,ty,label,done,r=45)=>{
   const guide=()=>{v.held=kind;toast('再點'+label+'。')}
   spot(kind,name,x,y,guide,(a,b)=>Math.hypot(a-tx,b-ty)<=r?done():toast('還差一點。把'+name+'移到'+label+'。'),33,32)
+  stage.nodes.at(-1).destination={tx,ty,label,r}
   spot(kind+'Target',label,tx,ty,()=>v.held===kind?done():toast('先拿起'+name+'。'),null,r,r)
  }
  if(p==='hang'){
@@ -11208,6 +11387,7 @@ function overlay17(){
 </script><script>'use strict'
 const active18=()=>save?.n===20&&save.winter?.ch===18&&save.winter.p!==-1
 const places18={hall:'夜巡長廊',kitchen:'夜班廚房',tray:'配餐檯',wrap:'爐邊',west:'西廊岔口',east:'鐘樓岔口',rest:'值班休息間',door:'鐘房門外',room:'舊鐘房'}
+const trayRow18=(x,y)=>x>=138&&x<=403&&y>=74&&y<245?Math.floor((y-74)/57):-1
 const crew18=['阿松','小禾','芮姨','阿榆','船長','木芩']
 const reduced18=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 function start18(){
@@ -11306,7 +11486,7 @@ function build18(w){
    served.push(i);wRefresh();stage.lid=i;tone(369,.21,.04,.17,'triangle')
   }
   if(served.length<3){
-   spot('box','兩份熱飯',270,281,()=>pick('box'),(x,y)=>fill(x>=138&&x<=403&&y>=74&&y<=245?Math.floor((y-74)/57):-1),110,29)
+   spot('box','兩份熱飯',270,281,()=>pick('box'),(x,y)=>fill(trayRow18(x,y)),110,29)
    for(let i=0;i<3;i++)spot('pair','名牌',270,102+i*57,()=>v.pick==='box'?fill(i):toast(crew18[i*2]+'和'+crew18[i*2+1]+(served.includes(i)?'已經有飯了。':'還在等飯。')),null,136,27)
   }
   spot('extra','爐邊的飯盒',484,171,()=>{
@@ -13673,7 +13853,7 @@ function track26({p,v,flags:f},spot){
  spot('cart','空車',123,192,()=>v.pick?tag():toast('先拿中間的紅牌。'),null,53,41)
  spot('bolt','銅扣',439,166,()=>{
   if(wClock<cooldown)return
-  cooldown=wClock+.48;steps=[];player.m=0;player.face=player.x<439?1:-1
+  cooldown=wClock+.48;steps=[];player.m=0;player.face=player.x<439?1:-1;player.dir=player.face>0?'E':'W'
   window.castStart=time;window.castDur=.47;castUntil=time+.47
   window.castFx?.('burst',439,166);tone(574+v.hits*94,.24,.027)
   v.hits++
@@ -13896,7 +14076,7 @@ function timer27(w,spot){
   v.free=!v.free;v.elapsed=0;wRefresh()
  },null,33,43)
  stage.tick=dt=>{
-  if(document.hidden||clueOpen)return
+  if(document.hidden||clueOpen||wDrag)return
   if(p==='water'&&(save.mpCur??save.mp)<1){
    save.mpCur=Math.min(1,save.mpCur+dt*.35)
    if(save.mpCur===1)hud()
@@ -14950,7 +15130,7 @@ function showItemPopup(after=resume){
  pendingReward=null
  if(!r)return after()
  // The scene has just shown the object in the player's hands.
- if(['trace','route','brass','current','seal','strip','bezel','chime','sorting','prismPin','postmark'].includes(r.id)){
+ if(['dockMail','trace','route','brass','current','seal','strip','bezel','chime','sorting','prismPin','postmark'].includes(r.id)){
   after()
   toast(r.name+'已收入背包'+(r.bonus?'　·　魔力上限 +1':''))
   return
@@ -15822,7 +16002,7 @@ function balance(){
  if(save.items.cookie)return resume()
  let slots=[-3,-2,1],mass=[3,2,1],marks=['盔甲','衣箱','點心'],chosen=-1,tries=0,ghost=null,start=0
  const H=162
- let {v,pt,draw}=mini('沉得要命的行李箱','把三件行李挪到木板的七個刻度上。車把放手後，兩邊都要穩穩平衡。<br><small>拖曳箱子，或先點一件行李再點位置。每顆星星代表一份重量。</small>',H,[['稍後再來',resume],['重放',()=>{slots=[-3,-2,1];chosen=-1;render()}],['放手試試',test,true]])
+ let {v,pt,draw}=mini('沉得要命的行李箱','把三件行李挪到木板的七個刻度上。車把放手後，兩邊都要穩穩平衡。<br><small>拖曳箱子，或先點一件行李再點位置。每顆星星代表一份重量。</small>',H,[['稍後再來',resume],['重放',()=>{slots=[-3,-2,1];chosen=-1;ghost=null;render()}],['放手試試',test,true]])
  function torque(){return slots.reduce((sum,val,i)=>sum+val*mass[i],0)}
  function render(){draw(()=>{
   let m=torque(),slope=Math.max(-3.6,Math.min(3.6,m*0.58));
@@ -15993,6 +16173,7 @@ function balance(){
  v.onpointerdown=e=>{let p=pt(e),i=ix(p);start=i;if(chosen!==-1){put(i);return}chosen=slots.indexOf(i);v.setPointerCapture(e.pointerId);render()}
  v.onpointermove=e=>{if(v.hasPointerCapture(e.pointerId)&&chosen>=0){ghost=pt(e);render()}}
  v.onpointerup=e=>{if(chosen>=0&&ix(pt(e))!==start)put(ix(pt(e)));else{ghost=null;render()}}
+ v.onpointercancel=()=>{chosen=-1;ghost=null;render()}
  function test(){if(torque()){tries++;tone(110,.5);render();return}
  save.mem.push('我替伊諾扶住了行李。他說那件盔甲還是寄回家好了。')
  reward('cookie','伊諾媽媽的奶油餅乾','邊邊有點焦，紙上沾了奶油。',2,'配重')
@@ -16000,7 +16181,7 @@ function balance(){
  render()
 }
 function fish(){
- let side=0,tool=0,pos=100,tries=0,fishX=270
+ let side=0,tool=0,pos=100,fishX=270
  let tools=[['伸手',42],['羽毛筆',85],['掃帚柄',155]]
  if(save.items.twig)tools.push(['帶葉細枝',113])
  let {v,pt,draw}=mini('噴泉底下的小木魚','移動到池邊合適的位置，伸手或用工具把木魚撥出來。<br><small>點池邊選站位，或拖曳金色圓點。虛線顯示你能伸到哪裡。</small>',148,[['先離開',resume],['繞到另一側',()=>{side=1-side;render()}],...tools.map(([t],i)=>[t,()=>{tool=i;render()}]),['試著撥出來',test,true]])
@@ -16017,7 +16198,7 @@ function fish(){
   for(let i of [3,128])edge(0,i,420,15,'#9491a2')
  }
  let y=side?19:126,dy=48-y,r=Math.hypot(fishX-pos,dy)
- for(let i=0;i<=tools[tool][1];i+=4)box(pos+(fishX-pos)*i/r,y+dy*i/r,3,2,gold)
+ for(let i=0;i<=Math.min(r,tools[tool][1]);i+=4)box(pos+(fishX-pos)*i/r,y+dy*i/r,3,2,gold)
  let x=fishX
  bayerShadow(x,52,12,4,.36,2)
  oval(x,48,10,5,'#f79440');oval(x-1,47,7,2.5,'#ffbf70');box(x-14,43,5,10,'#d45d2a');box(x+4,45,2,2,ink);box(x+4,44,1,1,'#fff')
@@ -16026,12 +16207,15 @@ function fish(){
  miniScanShade(420,148,.05)
  miniVignette(420,148,.28)
  drawMiniRim(0,0,420,148)
- });$('hint').textContent='目前用'+tools[tool][0]+'。'+(tries?'洛恩：「石柱會擋住。站在右邊，靠近木魚一點看看。」':'木魚卡在石柱的右邊。')
+ })
+ const far=Math.hypot(pos-fishX,side?29:78)>tools[tool][1]
+ const tip=pos<245?'石柱擋住了，拖著金點往右走。':!far?'碰到了！試著把木魚撥出來。':Math.abs(pos-fishX)>34?'金點再往木魚那邊靠一點。':side?'換長一點的工具試試。':'就差一點。繞到對面，或換長一點的工具。'
+ $('hint').textContent='目前用'+tools[tool][0]+'。'+tip
  Array.from($('acts').children).forEach((b,i)=>b.classList.toggle('active',i===2+tool))}
  function aim(e){pos=Math.max(15,Math.min(405,round(pt(e).x)));render()}
  v.onpointerdown=e=>{v.setPointerCapture(e.pointerId);aim(e)}
  v.onpointermove=e=>{if(v.hasPointerCapture(e.pointerId))aim(e)}
- function test(){if(pos<245||Math.hypot(pos-fishX,side?29:78)>tools[tool][1]){tries++;tone(150,.2);render();return}
+ function test(){if(pos<245||Math.hypot(pos-fishX,side?29:78)>tools[tool][1]){tone(150,.2);render();return}
  save.mem.push('我繞到噴泉'+(side?'後':'前')+'側，用'+tools[tool][0]+'取回洛恩的小木魚。')
  reward('stone','帶著水紋的藍石','洛恩從家鄉的小溪帶來的。',2,'距離')
  say(['木魚滑進你手心。魚的兩隻眼睛一大一小，尾巴還有點歪。','洛恩｜還好，尾巴沒斷。她才六歲，第一次拿小刀刻東西，我媽看到差點嚇死。','他從另一個口袋裡挑出一顆藍石，放到你手裡。','洛恩｜給你。我家旁邊那條溪，以前常撿得到。','我｜以前？','洛恩往乾掉的池子裡看了一眼。','洛恩｜最近，溪裡都沒什麼水。'])}
@@ -16053,9 +16237,20 @@ function divide(drink){
  function portion(n){return drink?'<i class="glass"><i style="height:'+n*100/6+'%"></i></i>':'<i class="loaf">'+'<i></i>'.repeat(n)+'</i>'}
  let count=[0,0,0],who=['你','莉亞','伊諾'],left=()=>6-count.reduce((a,b)=>a+b,0)
  function show(){
- panel(drink?'一壺蘋果汁':'剛烤好的麵包', '<p>'+(drink?'壺裡有六小杯的量。莉亞和伊諾想跟你喝一樣多。':'一個餐包可以撕成六小塊。每個人至少留一塊，其餘由你決定。')+'</p><p><em>還有 '+left()+' 份</em>　'+portion(left())+'</p><div id="food"></div><p id="tip" class="fine"></p>',[['先放下',meal],['重新分',()=>{count=[0,0,0];show()}],['遞給大家',finish,true]],meal)
+ panel(drink?'一壺蘋果汁':'剛烤好的麵包', '<p>'+(drink?'壺裡有六小杯的量。莉亞和伊諾想跟你喝一樣多。':'一個餐包可以撕成六小塊。每個人至少留一塊，其餘由你決定。')+'</p><p id="portions" aria-live="polite"><em>還有 '+left()+' 份</em>　'+portion(left())+'</p><div id="food"></div><p id="tip" class="fine"></p>',[['先放下',meal],['重新分',()=>{count=[0,0,0];show()}],['遞給大家',finish,true]],meal)
  count.forEach((a,i)=>{let row=document.createElement('p');row.className='row spread';row.innerHTML='<b>'+who[i]+'　'+a+' 份</b><em>'+portion(a)+'</em>';let b=document.createElement('span')
- for(let n of [-1,1]){let t=btn(n>0?'＋':'−',()=>{count[i]+=n;show()});t.disabled=n>0?!left():!a;b.append(t)}
+ for(let n of [-1,1]){let t=btn(n>0?'＋':'−',()=>{
+  count[i]+=n
+  $('portions').innerHTML='<em>還有 '+left()+' 份</em>　'+portion(left())
+  row.querySelector('b').textContent=who[i]+'　'+count[i]+' 份'
+  row.querySelector('em').innerHTML=portion(count[i])
+  $('tip').textContent=''
+  document.querySelectorAll('#food .row').forEach((r,j)=>{
+   const [minus,plus]=r.querySelectorAll('button')
+   minus.disabled=!count[j];plus.disabled=!left()
+  })
+  if(t.disabled)b.querySelector('button:enabled')?.focus({preventScroll:true})
+ });t.setAttribute('aria-label',who[i]+(n>0?'多一份':'少一份'));t.disabled=n>0?!left():!a;b.append(t)}
  row.append(b);$('food').append(row)})}
  function finish(){
  if(left()||count.includes(0)||drink&&count.some(a=>a!==2)){$('tip').innerText=left()?'還有一些，別浪費了。':count.includes(0)?'有人還沒分到。':'把多的那份移到少的那杯看看。';return}
