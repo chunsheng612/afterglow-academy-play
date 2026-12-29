@@ -5680,7 +5680,7 @@ function startField(k,hard=false){
  if(k==='guard'&&f.stage===2){f.count=Math.min(2,save.landing.links||0);[f.ex,f.ey]=locks7[f.count]}
  if(k==='bird'){f.foe=3;f.pend=320;f.ex=117;f.ey=229}
  if(k==='bread')beginBread(f)
- if(k==='deck'){f.x=f.tx=315;f.held=!!save.hold;f.bx=690;f.by=255;f.inoX=488;fieldCam={cx:320,cy:180,zoom:1}}
+ if(k==='deck'){f.x=f.tx=315;f.held=!!save.hold;f.bx=690;f.by=255;f.inoX=488;f.inoY=259;f.inoFace=-1;fieldCam={cx:320,cy:180,zoom:1}}
  if(k==='duel'||k==='aim')f.foe=hard?7:5
  if(k==='light')f.angle=hard?5:1
  fieldButtons()
@@ -5799,11 +5799,12 @@ function fieldTap(x,y){
  const f=field,k=f.k
  if(k==='light'||k==='guard'&&f.stage===1)return
  if(k==='bread')return breadTap(f,x,y)
- if(f.intro>0&&k!=='deck'||f.outro)return
+ if((f.intro>0&&k!=='deck')||f.outro)return
  if(k==='deck'){
-  if(!f.held&&Math.hypot(x-f.x+24,y-f.y+6)<20){f.held=true;return fieldTip('抱好了！點左邊的欄杆走過去。')}
-  if(x<145&&y<250){f.tx=86;f.ty=231;return fieldTip('正往欄杆靠過去，避開紅線！')}
-  if(!f.saved&&Math.hypot(x-488,y-230)<48){
+  y-=deckOffset+(window.ferryBobY||0)
+  if(!f.held&&Math.hypot(x-f.x+24,y-f.y+6)<24){f.held=true;return fieldTip('抱好了！點左邊的欄杆走過去。')}
+  if(x<145&&y<247){f.tx=86;f.ty=231;return fieldTip('正往欄杆靠過去，避開紅線！')}
+  if(!f.saved&&Math.hypot(x-488,y-220)<54){
    f.tx=479;f.ty=229;return fieldTip('伊諾｜我抓住欄杆了，從旁邊拉我！')
   }
   f.tx=Math.max(35,Math.min(604,x));f.ty=Math.max(206,Math.min(288,y));return
@@ -5874,8 +5875,16 @@ function endField(result){
  ;(save.encounters??={})[k]=encounter[k]
  let lines,after=resume
  if(k==='deck'){
-  lines=[result==='help'?'你抓住伊諾的背帶，把他拉回欄杆邊。他一鬆手，書包掉了，兩個蘋果一路滾到船頭。':result==='cat'?'Bes 把頭埋進你的臂彎。你背靠欄杆，等船身慢慢回正。':'你緊抓欄杆，等最後一只箱子滑過去。','船夫低頭看著水面。那道黑影從船底游過去，背上一排藍斑閃了兩下，消失了。']
-  after=()=>landAtDock(save)
+  // Keep the last blocking through dialogue instead of restoring the exploration scene.
+  field=f
+  lines=result==='help'?[
+   '你拉住伊諾的書包背帶，兩個人總算在欄杆邊站穩了。兩顆蘋果從沒扣好的袋口滾了出去。',
+   '伊諾｜媽叫我找個人一起吃。這下好了，兩顆都跑了。',
+   '我｜等船停穩，我陪你去撿。',
+   '伊諾｜好。剛才……謝謝你拉了我一把。'
+  ]:result==='cat'?['Bes 把頭埋進你臂彎裡。你背靠著欄杆，摸了摸牠的耳朵。','伊諾｜我抓穩了！你的貓還好嗎？','Bes｜喵。']:['你緊抓欄杆，船身慢慢回正了。','伊諾｜剛才那只箱子，差一點就撞到我的腳了。']
+  lines.push('船夫忽然探出身子，往水裡看。那道黑影從船底游了出來，背上一排藍斑閃了兩下，就不見了。')
+  after=()=>{field=null;landAtDock(save)}
  }else if(k==='bread'){
   if(result==='caught')gainMedal('charm')
   if(walk(3,f.x,f.y)){
@@ -5909,13 +5918,64 @@ function moveField(a,x,y,speed){
  if(Math.abs(dx)>1)a.face=Math.sign(dx)
  return len>1
 }
+// Collision lanes use local coordinates. Project them onto the ferry planks.
+const deckOffset=40
+function followDeck(f,dt){
+ const a={x:f.inoX,y:f.inoY,face:f.inoFace}
+ f.inoWalk=moveField(a,Math.min(615,f.x+31),f.y+6,dt*164)
+ f.inoX=a.x;f.inoY=a.y;f.inoFace=a.face
+}
+function finishDeck(f){
+ // If all three crates passed, walk to the nearest rail before the conversation.
+ const x=f.x,y=f.y,travel=Math.hypot(x-86,y-231)/180
+ f.outro={result:f.saved?'help':f.held?'cat':'rail',t:0,d:travel+1.15,travel,x,y}
+ f.inv=0;f.walk=false;f.inoWalk=false
+ fieldTip('船夫｜抓穩，船要靠岸了！')
+}
+function settleDeck(f,dt){
+ const o=f.outro,u=Math.min(1,o.t/(o.travel||1))
+ f.walk=o.t<o.travel
+ f.x=o.x+(86-o.x)*u;f.y=o.y+(231-o.y)*u
+ f.face=f.walk&&o.x>86?-1:1
+ if(f.saved){
+  followDeck(f,dt)
+  if(!f.inoWalk)f.inoFace=-1
+ }else{
+  // Once the luggage stops sliding, Ino steps back into the two-shot on his own.
+  const step=smoothStep(o.t/1.04)
+  f.inoX=488-132*step;f.inoY=259-29*step
+  f.inoWalk=step<1
+ }
+}
+function deckApples(f){
+ const o=f.outro
+ if(!o||!f.saved||o.t<o.travel)return
+ for(let i=0;i<2;i++){
+  const u=Math.min(1,(o.t-o.travel-i*.15)/.95)
+  if(u<0)continue
+  const x=round(123+(i?85:147)*u*(2-u)),y=244+i*7
+  const h=round((1-u)*(u<.22?26*(1-u/.22):8*Math.abs(Math.sin((u-.22)*13))))
+  oval(x,y,5,1,'#39142c88')
+  c.save();c.translate(x,y-5-h);c.rotate(u*12)
+  oval(0,0,5,5,'#7a2330');oval(0,-1,4,4,'#ed4934')
+  box(-2,-3,2,2,'#ffdb89');box(0,-7,1,3,'#47261e');box(1,-7,3,2,'#96b955')
+  c.restore()
+ }
+}
 function tickField(dt){
  const f=field,k=f.k
  if(f.outro){
   f.outro.t+=dt;f.flash=Math.max(0,f.flash-dt)
   if(k==='bread')breadOutro(f,dt)
+  if(k==='deck')settleDeck(f,dt)
   if(f.outro.t>=f.outro.d)return endField(f.outro.result)
   if(mode==='skirmish')updateReadout();return
+ }
+ if(k==='deck'&&f.catchLeft>0){
+  // Inputs still update the destination while the crate and its collision clock wait.
+  f.catchLeft=Math.max(0,f.catchLeft-dt)
+  followDeck(f,dt)
+  updateReadout();return
  }
  if(f.intro>0&&k!=='bread'){
   f.intro=Math.max(0,f.intro-dt)
@@ -5944,21 +6004,18 @@ function tickField(dt){
   f.walk=moveField(f,f.tx,f.ty,dt*148)
  }
  if(k==='deck'){
-  if(!f.saved&&Math.hypot(f.x-488,f.y-259)<36){f.saved=true;fieldTip('伊諾｜抓到了！先站穩。')}
-  if(f.saved){
-   const dx=f.x+29-f.inoX
-   f.inoX+=Math.sign(dx)*Math.min(Math.abs(dx),dt*158)
-   f.inoWalk=Math.abs(dx)>2
+  if(!f.saved&&Math.hypot(f.x-488,f.y-259)<36){
+   f.saved=true;f.catchLeft=reduced18()?0:.68
+   f.walk=false;f.face=1;fieldTip('伊諾｜抓到了！一起往左走！',1.35)
+   tone(440,.12,.024);tone(660,.16,.02,.1)
   }
-  if(Math.hypot(f.x-83,f.y-226)<38&&f.t>2.2){
-   f.outro={result:f.saved?'help':f.held?'cat':'rail',t:0,d:.72}
-   f.walk=false;f.inoWalk=false;fieldTip('船夫｜站穩了！靠岸囉。');return
-  }
+  if(f.saved)followDeck(f,dt)
+  if(Math.hypot(f.x-83,f.y-226)<38&&f.t>2.2)return finishDeck(f)
   const p=t%3
   f.bx=f.count%2===0?690-350*(p-1):350*(p-1)-50
   f.by=[255,215,278][f.count]
   if(Math.abs(f.x-f.bx)<27&&Math.abs(f.y-f.by)<20&&!f.inv){fieldHit();f.tx=Math.max(40,f.x-36)}
-  if(t>=3*(f.count+1)&&++f.count===3)return endField(f.saved?'help':f.held?'cat':'rail')
+  if(t>=3*(f.count+1)&&++f.count===3)return finishDeck(f)
  }else if(k==='bread'){
   flyBread(f,dt)
  }else if(k==='pool'){
@@ -6049,8 +6106,15 @@ function paintField(){
  let targetCam={cx:320,cy:180,zoom:1}
  if(k==='deck'){
   const q=f.intro?smoothStep(f.intro/1.2):0
-  const home=f.saved||f.held||f.outro
-  targetCam={cx:home?270:309+q*22,cy:218,zoom:home?1.19:1.08+q*.08}
+  const o=f.outro
+  if(o){
+   const close=smoothStep((o.t-o.travel+.2)/.85)
+   targetCam={cx:f.x+47,cy:226+close*40,zoom:1.08+close*(f.saved?.57:.34)}
+  }else if(f.catchLeft>0){
+   targetCam={cx:f.x+12,cy:236,zoom:1.48}
+  }else if(f.saved||f.held){
+   targetCam={cx:Math.min(320,f.x+80),cy:210,zoom:1.08+.18*smoothStep((350-f.x)/230)}
+  }else targetCam={cx:320+q*16,cy:218,zoom:1.06+q*.11}
  }else if(k==='bread'){
   // Frame the reveal and the handoff only. No tracking during the chase.
   const q=f.quiet?0:f.intro?Math.sin(PI*f.intro/f.rise):f.outro?Math.sin(PI*f.outro.t/f.outro.d):0
@@ -6062,7 +6126,9 @@ function paintField(){
   targetCam={cx:320,cy:204,zoom:1.08}
  }
  if(k==='deck'&&reduced18())targetCam={cx:320,cy:180,zoom:1}
- const smooth=k==='bread'?1:.14
+ const now=performance.now()
+ const smooth=k==='bread'?1:k==='deck'?1-Math.exp(-Math.min(80,now-(f.lastPaint??now))/155):.14
+ if(k==='deck')f.lastPaint=now
  fieldCam={
   cx:fieldCam.cx+(targetCam.cx-fieldCam.cx)*smooth,
   cy:fieldCam.cy+(targetCam.cy-fieldCam.cy)*smooth,
@@ -6097,35 +6163,45 @@ function paintField(){
   }
  }
  if(k==='deck'){
+  c.save();c.beginPath();c.rect(0,0,640,195);c.clip()
   const a=30+t*79
-  oval(a,203,202,10,'#06263b78')
-  for(let i=-4;i<5;i++)star(a+i*31,203+4*Math.sin(t+i),3,'#76d8ec')
-  // Draw ferry deck & railing BEFORE characters and guide arrows so Ino and labels are never hidden!
-  if(imgs.ferry_deck_fg?.naturalWidth)c.drawImage(imgs.ferry_deck_fg,0,0,640,360)
-  // Subtle in-world sliding hazard lane directly on the wooden deck planks
-  box(0,f.by-11,640,22,'#fb433a38')
-  for(let i=20;i<620;i+=56)streak(i,f.by-4,i+(f.count%2?9:-9),f.by,ivory,1.5)
-  chest(f.bx,f.by+7,'bag');person('ino',f.inoX,259,-1,f.inoWalk?t*18:0)
-  halo(83,222,18,'#ffe684dd')
-  if(!f.held)kitty(f.x-24,f.y+4,1,f.walk?t*12:0,false,1,'SE')
+  oval(a,187,202,7,'#06263b78')
+  for(let i=-4;i<5;i++)star(a+i*31,187+4*Math.sin(t+i),3,'#76d8ec')
+  c.restore()
+  // env already paints the ferry. Keep moving feet and cargo on its waterline.
+  c.translate(0,deckOffset+(window.ferryBobY||0))
+  if(!f.outro){
+   box(0,f.by-11,640,22,'#fb433a38')
+   for(let i=20;i<620;i+=56)streak(i,f.by-4,i+(f.count%2?9:-9),f.by,ivory,1.5)
+   chest(f.bx,f.by+7,'bag')
+   halo(83,222-deckOffset,18,'#ffe684dd')
+  }
+  const beat=f.catchLeft?Math.sin(PI*f.catchLeft/.68):0
+  const clock=t+(f.outro?.t||0)
+  c.save();c.translate(f.inoX,f.inoY)
+  if(!reduced18())c.rotate(f.saved?-beat*.17:.09*Math.sin(3*t+f.intro))
+  person('ino',0,0,f.inoFace,f.inoWalk?clock*18:0)
+  c.restore()
+  if(!f.held)kitty(f.x-24,f.y+4,f.face,f.walk?clock*12:0,false,1,f.face===1?'SE':'SW')
   if(f.outro){
-   if(!f.saved)fightText(488,196,'我沒事！')
+   deckApples(f)
+  }else if(f.catchLeft){
+   fightText(f.inoX,169,'抓到了！')
   }else if(f.intro>0){
-   drawBubble(488,214,'wow',1)
-   bobArrow(488,184,'down','伊諾',gold)
-   guidePath(f.x,f.y-10,83,228,'#8cf0ff')
+   bobArrow(488,182,'down','伊諾',gold)
+   if(f.tx===479)guidePath(f.x+14,f.y-10,468,246,'#ffe67a')
   }else{
    // Clear step-by-step directional guidance: player -> Ino -> left railing!
-   if(!f.saved&&!f.held){
+   if(!f.saved&&!f.held&&f.tx!==86){
     guidePath(f.x+14,f.y-10,468,246,'#ffe67a')
-    bobArrow(488,182,'down','① 先扶伊諾')
-    guidePath(f.x-14,f.y-10,96,228,'#8cf0ff')
-    bobArrow(108,214,'left','或躲欄杆','#8cf0ff')
+    bobArrow(488,182,'down','扶伊諾')
+    guidePath(f.x-14,f.y-10,96,193,'#8cf0ff')
+    bobArrow(108,174,'left','或躲欄杆','#8cf0ff')
    }else{
-    guidePath(f.x-12,f.y-10,96,228,'#7ff7c8')
-    bobArrow(116,214,'left','② 往左走到欄杆！','#7ff7c8')
+    guidePath(f.x-12,f.y-10,96,193,'#7ff7c8')
+    bobArrow(116,174,'left','往左靠欄杆！','#7ff7c8')
    }
-   if(f.saved)fightText(f.inoX,196,f.outro?'站穩了！':'我跟著你！')
+   if(f.saved&&f.inoX>245)fightText(f.inoX,f.inoY-64,'我跟著你！')
   }
  }else if(k==='bread'){
   paintBread(f)
@@ -6223,7 +6299,8 @@ function paintField(){
   if(f.inv>0)halo(f.x,f.y-24,26,'#b2eeff')
   const casting=!!(f.shot&&t-f.shot[4]<.52)
   if(casting){window.castStart=time-(t-f.shot[4]);window.castDur=.52;window.castLoop=false}
-  origin=person('me',f.x,f.y,f.face,f.walk?(k==='bread'?f.clock:t)*19:0,false,1,null,f.face>0?'E':'W',!!f.held,casting?'cast':null)
+  const lean=k==='deck'&&f.catchLeft?Math.sin(PI*f.catchLeft/.68):0
+  origin=person('me',f.x+round(lean*5),f.y+round(lean*4),f.face,f.walk?(k==='bread'?f.clock:t+(f.outro?.t||0))*19:0,false,1,null,f.face>0?'E':'W',!!f.held,casting?'cast':null)
  }
  if(f.t<f.until&&f.tip.includes('｜')&&k==='guard'){
   const [who,msg]=f.tip.split('｜')
