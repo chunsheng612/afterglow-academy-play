@@ -1277,6 +1277,31 @@ function pickIdleKey(prefix,dirKey){
  if(dirKey==='n')return prefix+'idle_n';
  return prefix+'idle'
 }
+// Gesture only on the speaking character. Keep the feet fixed and hinge the existing sleeve at the elbow.
+function ferryGesture(id){
+ if(mode!=='talk'||save?.n!==0||deckTalk?.who!==id||reduced18())return 0
+ const t=time-deckTalk.beat
+ return t<1.38?t:0
+}
+function ferrySpeaker(img,id,t,breath){
+ const u=Math.max(0,t-.19)
+ const wave=deckTalk.wave?smoothStep(u/.32)*(1-smoothStep((u-.76)/.37)):0
+ c.save()
+ c.rotate((id==='ino'?1:-1)*.052*Math.sin(PI*t/1.38)*Math.sin(t*6))
+ if(!wave)drawGroundedSprite(img,0,60,breath)
+ else{
+  const left=id==='sail',x=left?14:38,w=left?8:10,y=34
+  c.translate(-32,-60+breath)
+  c.drawImage(img,0,0,64,y,0,0,64,y)
+  c.drawImage(img,0,y,x,30,0,y,x,30)
+  c.drawImage(img,x+w,y,64-x-w,30,x+w,y,64-x-w,30)
+  c.drawImage(img,x,45,w,19,x,45,w,19)
+  const elbow=left?x+w-2:x+2
+  c.translate(elbow,y+1);c.rotate((left?1:-1)*wave*(1.93+.33*Math.sin(16*u)))
+  c.drawImage(img,x,y-2,w,13,x-elbow,-3,w,13)
+ }
+ c.restore()
+}
 function drawGroundedSprite(img,sx,footY,breathY,splitY=46){
  // Keep lower feet/boots 100% planted on the ground while upper body breathes naturally!
  if(!breathY){
@@ -1322,6 +1347,7 @@ function person(id,x,y,face=1,walking=0,back=false,scale=1,custom,dir,holding=fa
    if(window.hoveredId===id&&cid==='world')drawBlueGlow(npcImg,0,64,64,-32,-60+(isWalk?round(-lift*2.4):breath),'npc_'+id,22,28);
    if(isWalk)drawWalkingNpc(npcImg,60,phase,49);
    // Keep the same full-body sprite at every zoom. Portraits belong to the dialogue UI.
+   else if(cid==='world'&&ferryGesture(id))ferrySpeaker(npcImg,id,ferryGesture(id),breath)
    else drawGroundedSprite(npcImg,0,60,breath,46);
    // Preserve banquet group photo Easter eggs (Lia blinking, Ino cheek sauce)
    if(cid==='photo'&&id==='lia'){box(-6,-44,12,3,'#f6c9a5');box(-5,-43,4,1,ink);box(1,-43,4,1,ink)}
@@ -1395,6 +1421,8 @@ function person(id,x,y,face=1,walking=0,back=false,scale=1,custom,dir,holding=fa
    c.save();
    c.imageSmoothingEnabled=false;
    c.scale(flip*sc,sc);
+   const reply=cid==='world'&&!pose&&ferryGesture(id)
+   if(reply)c.rotate(.06*Math.sin(reply*7)*Math.sin(PI*reply/1.38))
    if(pose==='pet')c.translate(0,2);
    if(holding&&!isSitting)drawHeldBes(d,flip,hb,coat,skins[s],false);
    const tip=motion?castSprite(cst):[15,-35+breath]
@@ -14787,7 +14815,7 @@ function walk(n,x,y){
   // Follow the curved mahogany gunwale of the AI-painted ferry deck!
   const maxY=321-Math.pow((x-320)/260,2)*18;
   if(x<62||x>578||y<264||y>maxY)return false;
-  return !blocks[0].some(([a,b,w,h])=>Math.abs(a-x)<=w&&Math.abs(y-b)<=h)
+  return !blocks[0].some(([a,b,w,h],i)=>(i!==0||!save?.floatingCase)&&Math.abs(a-x)<=w&&Math.abs(y-b)<=h)
  }
  if(x<35||x>605||y> [318,289,323,324][n]||y<[212,149,217,158][n]&&!(n===2&&x>205&&x<433&&y>=160))return false
  return !blocks[n].some(([a,b,w,h])=>Math.abs(a-x)<=w&&Math.abs(y-b)<=h)
@@ -14931,7 +14959,7 @@ function update(dt){
  if(!sitting&&!floorSit&&!save.hold)follow(cat,trail,dt*100)
  updateBenchVisit(dt)
  for(let i=bubbles.length-1;i>=0;i--){bubbles[i].t+=dt;if(bubbles[i].t>=bubbles[i].dur)bubbles.splice(i,1)}
- let item=scene.filter(o=>present(o)&&dist(objPos(o),a)<itemRange(o)).sort((l,r)=>dist(objPos(l),a)-dist(objPos(r),a))[0]
+ let item=scene.filter(o=>present(o)&&!(n===0&&save.floatingCase&&o.id==='bag')&&dist(objPos(o),a)<itemRange(o)).sort((l,r)=>dist(objPos(l),a)-dist(objPos(r),a))[0]
  if(item!==near){near=item;hud()}
 }
 function itemRange(o){return ['pool','banquet','guests'].includes(o.id)?78:46}
@@ -14959,6 +14987,64 @@ function passage(n,after){
  modal('voyage','<button>略過動畫 ›</button>',finish)
  waitKey=finish;M.querySelector('button').onclick=finish
  voyage={n,start:performance.now(),after:finish,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,cue:0}
+}
+// Only the ferry has this travelling case. Its scene coordinates also drive hit testing and wand outlines.
+let deckTalk=null
+function floatCase(dt){
+ const bag=scene.find(o=>o.id==='bag')
+ if(!bag)return
+ const still=reduced18()
+ const age=bag.born==null?2:time-bag.born
+ const lift=still?1:smoothStep(age/.92)
+ const side=bag.side??(player.x<320?-1:1)
+ // Prioritize faces when both sides have props. The lake-view hotspot is empty air.
+ const penalty=dir=>{
+  const x=player.x+dir*47
+  if(x<25||x>615)return 100
+  let cost=0
+  for(const o of scene){
+   if(o===bag||o.id==='view'||!present(o))continue
+   const p=objPos(o)
+   if(Math.abs(p.x-x)<40&&Math.abs(p.y-player.y)<78)cost+=o.id==='ino'||o.id==='sail'?10:1
+  }
+  return cost
+ }
+ bag.side=penalty(side)>penalty(-side)?-side:side
+ const park=mode==='talk'&&deckTalk?.park
+ const x=park?398:Math.max(25,Math.min(615,player.x+47*bag.side))
+ const ground=park?304:player.y-3
+ const ease=still||bag.ground==null?1:1-Math.exp(-dt*7)
+ bag.ground=(bag.ground??bag.y)*(1-ease)+ground*ease
+ bag.x+=(x-bag.x)*ease*lift
+ const cross=still||!lift?0:Math.max(0,1-Math.abs(bag.x-player.x)/39)
+ const rise=(44+23*cross)*lift+(still?0:Math.sin(age*3)*3*lift+Math.sin(lift*PI)*7)
+ bag.y=bag.ground-rise*(park?(still?0:1-smoothStep((time-deckTalk.start)/.79)):1)
+ bag.tilt=still?0:Math.max(-.12,Math.min(.12,(bag.x-x)*.004))+.035*Math.sin(age*2.8)
+}
+function paintCase(bag){
+ shadow(round(bag.x),round(bag.ground),12,3)
+ at(bag.x,bag.y,()=>{
+  c.rotate(bag.tilt)
+  drawProp('prop_bag',0,0,0,0,2,'bag')
+ })
+}
+function checkCase(s){
+ if(s.floatingCase)return say(['你伸手扶正袋口。旅行袋貼著你的手心停了一下，又輕輕浮起來。'],resume,null,'bag')
+ say(['你翻出兩套制服、一本空白手冊，還有一隻襪子。','我｜奇怪。我明明帶了一雙。',s.hold?'另一隻掛在 Bes 的尾巴上。':'Bes 正好坐在另一隻上面。','你把襪子塞回去，扣好搭扣。喀噠。','我｜咦？提把怎麼自己豎起來了？'],()=>{
+  s.floatingCase=true
+  s.mem.push('我在船上扣好旅行袋，第一次看見它自己浮起來，跟在我身邊。')
+  const bag=scene.find(o=>o.id==='bag')
+  bag.born=time;bag.ground=bag.y;bag.side=bag.x<player.x?-1:1
+  tone(490,.08,.018);resume()
+ },null,'bag')
+}
+function frameDeckTalk(){
+ const partner=objPos(scene.find(o=>o.id===deckTalk.partner))
+ if(!partner)return
+ const k=1+1.26*(reduced18()?1:deckTalk.park?1-smoothStep((time-deckTalk.start-1)/.65):smoothStep((time-deckTalk.start)/.46))
+ const x=Math.max(320/k,Math.min(640-320/k,(partner.x+player.x)/2))
+ copyStage(passageFrame)
+ frameCamera(passageFrame,x,360-180/k,k)
 }
 function world(t){
  time=t/1000;let dt=Math.min(.05,time-lastT);lastT=time;c=ctx
@@ -15026,6 +15112,7 @@ function world(t){
  let guideActive=guideUntil>0&&time<guideUntil
  if(guideUntil>0&&time>=guideUntil){guideUntil=0;hud()}
  if(save.n>=14)winterTick(dt);else if(save.n>=10)fallTick(dt)
+ if(save.n===0&&save.floatingCase)floatCase(dt)
  env(save.n);const fBob=window.ferryBobY||0;c.save();
  if(screenShake>0)c.translate(round((Math.random()-.5)*screenShake*12),round((Math.random()-.5)*screenShake*8))
  if(fBob)c.translate(0,fBob);if(save.n===1&&guideActive)harbourLights();window.drawMagicBack?.(save.n,dt,steps,guideActive);let target=goal()[0],html='',stack=[]
@@ -15033,7 +15120,8 @@ function world(t){
   if(!present(o))continue
   let p=objPos(o);
   let moved=!!npcPos[o.id];
-  stack.push([p.y,()=>save.n>=14?wArt(o):save.n>=10?fallArt(o):portTalk[o.id]?harbourCaster(o.id,p.x,p.y,moved?p.face:null,moved?p.m:0):art(o.id,p.x,p.y,moved?p.face:null,moved?p.m:0)])
+  const companion=save.n===0&&o.id==='bag'&&save.floatingCase
+  stack.push([p.y,()=>companion?paintCase(p):save.n>=14?wArt(o):save.n>=10?fallArt(o):portTalk[o.id]?harbourCaster(o.id,p.x,p.y,moved?p.face:null,moved?p.m:0):art(o.id,p.x,p.y,moved?p.face:null,moved?p.m:0)])
   if(o.id==='elin'||(sitting&&o.id==='bench'))continue
   let h=heights[o.id]||44,x=p.x,y=p.y-h-2
   let isHover=(hoveredId===o.id)
@@ -15082,11 +15170,14 @@ function world(t){
  if(save.n>=14)winterOverlay();else if(save.n>=10)fallOverlay()
  if(mode==='dawnDetail')paintDetail3(t)
  if(mode==='talk'&&shot3)paintStory3(t)
+ if(mode==='talk'&&save.n===0&&deckTalk?.partner)frameDeckTalk()
  if(mode==='black')box(0,0,640,360,'#080a1bef')
  requestAnimationFrame(world)
 }
 function label(o){return o.id==='ino'&&save.met?'伊諾':o.id==='ron'&&save.ron?'洛恩':o.id==='lia'&&save.lia?'莉亞':o.name}
-function walkTo(item){if(mode!=='play')return;if(sitting)standUpFromBench();floorSit=null;besAct=null;routeTo=item.id?item:null;steps=path(player,item.id?objPos(item):item,save.n,item.id?Math.min(itemRange(item)-5,36):0);if(steps.length){let last=steps[steps.length-1];window.castFx?.('click',last.x,last.y)}}
+function walkTo(item){if(mode!=='play')return;if(sitting)standUpFromBench();floorSit=null;besAct=null
+ if(save.n===0&&save.floatingCase&&item.id==='bag')return interact('bag')
+ routeTo=item.id?item:null;steps=path(player,item.id?objPos(item):item,save.n,item.id?Math.min(itemRange(item)-5,36):0);if(steps.length){let last=steps[steps.length-1];window.castFx?.('click',last.x,last.y)}}
 labelsBox.onclick=e=>{let o=scene.find(v=>v.id===e.target.dataset.ref&&present(v));if(o)walkTo(o)}
 function hitTest(x,y){
  if(!save||mode!=='play')return null;
@@ -15515,7 +15606,8 @@ function panel(title,body,actions=[],back=resume){
  modal('menu','<div class="panel"><h2>'+title+'</h2><div class="hr"></div>'+body+'<div id="acts" class="row end"></div></div>',back)
  for(let a of actions)$('acts').append(btn(...a))
 }
-function say(lines,after=resume,scene3=null){
+function say(lines,after=resume,scene3=null,partner=null){
+ deckTalk=save?.n===0?{partner,start:time}:null
  const born=performance.now()
  if(scene3)$('toast').style.opacity=0
  let idx=0,opened=0,cameraPan=0,previous7;function next(e){
@@ -15526,6 +15618,11 @@ function say(lines,after=resume,scene3=null){
   let text=lines[idx++],parts=text.split('｜'),name=parts.length>1?parts.shift():'',msg=parts.join('｜')
   if(save&&msg){
    rememberLine(name,msg)
+  }
+  if(deckTalk){
+   deckTalk.who=({'雀斑男孩':'ino','伊諾':'ino','船夫':'sail','我':'me'})[name]
+   deckTalk.beat=time
+   deckTalk.wave=!!partner&&(name==='雀斑男孩'||name==='船夫'&&idx===1||msg.startsWith('我叫伊諾'))
   }
   const pIm=speakerPortrait(name)
   modal('talk','<div class="box dialog'+(pIm?' hasPortrait':'')+'">'+(pIm?'<img class="dlgPortrait" src="'+pIm.src+'" alt="'+name+'">':'')+'<h3>'+(name==='我'?esc(save.name||'我'):name||'✦　'+names[save.n])+'</h3><p>'+esc(msg)+'</p><span class="more">'+idx+' / '+lines.length+'　點對話框或按空白鍵　▾</span></div>')
@@ -15965,12 +16062,12 @@ function interact(id){
   panel('星穹魔法學院　·　入學通知','<div class="sheet">親愛的新生：<p>恭喜你錄取本學年度的入學資格！請於九月一日下午四時前，抵達白石港第三號碼頭搭乘渡船。</p>若要攜帶寵物入學，請務必事先登記。<p>教務處　敬上</p></div>',[['把信收好',()=>{s.letter=true;reward('letter','有牙印的入學信','收到的第一天，Bes 就在信角咬了兩個洞。')
  say(['你又看了一遍最後那行字，低頭看著 Bes。','我｜我好像……忘記幫你登記了。',s.met?'船夫在船頭喊大家準備靠岸。':'旁邊一個滿臉雀斑的男孩正好奇地看著你。'])},true]],resume);return
  }
- if(id==='bag')return say(['你翻出兩套制服、一本空白手冊，還有一隻襪子。','我｜奇怪。我明明帶了一雙。','Bes 正好坐在另一隻上面。'])
+ if(id==='bag')return checkCase(s)
  if(id==='view')return say(['霧散開了，山坡上的城堡一扇接一扇亮起暖黃色的窗燈，倒影在水面上輕輕晃。','湖對面居然也有房子，不過黑漆漆一片，只點著三盞小小的燈火。不知道是誰住在那邊？'])
  if(id==='ino'){
- if(!n){if(s.met)return say(['伊諾｜再發呆下去，待會兒下船就只剩我們兩個囉！快去找船夫吧。'])
+ if(!n){if(s.met)return say(['伊諾｜再發呆下去，待會兒下船就只剩我們兩個囉！快去找船夫吧。'],resume,null,'ino')
  s.met=true;s.mem.push('在船上認識了伊諾。他說半夜廚房有人做點心，還說湖裡有大怪物。')
- return say(['雀斑男孩｜欸，這隻短腿貓叫什麼名字？牠從剛才就一直盯著我的箱子看耶。','我｜牠叫 Bes，只是想找地方睡覺啦。','伊諾｜我叫伊諾！我哥也在這間學院念書。他說半夜偷溜去廚房，會有人塞宵夜給你吃。','我｜真的假的？','伊諾｜我也半信半疑。不過他還說湖底下住著大怪物，專門把靠在欄杆邊發呆的新生拖下去——','你默默往船中央退了一步。伊諾笑到差點連行李一起翻倒。','伊諾｜喔對了，你看那座城堡！聽說它三百年來沒熄過一次燈。','我｜那晚上大家怎麼睡覺？','伊諾｜……對耶，那我待會兒一定要問問學長！'])}
+ return say(['雀斑男孩｜欸，這隻短腿貓叫什麼名字？牠從剛才就一直盯著我的箱子看耶。','我｜牠叫 Bes，只是想找地方睡覺啦。','伊諾｜我叫伊諾！我哥也在這間學院念書。他說半夜偷溜去廚房，會有人塞宵夜給你吃。','我｜真的假的？','伊諾｜我也半信半疑。不過他還說湖底下住著大怪物，專門把靠在欄杆邊發呆的新生拖下去——','你默默往船中央退了一步。伊諾笑到差點連行李一起翻倒。','伊諾｜喔對了，你看那座城堡！聽說它三百年來沒熄過一次燈。','我｜那晚上大家怎麼睡覺？','伊諾｜……對耶，那我待會兒一定要問問學長！'],resume,null,'ino')}
  if(n===1){markQuest('cookie');return it.cookie?say(['伊諾｜下次我哥再說帶什麼來學校，我一定先問清楚。']):say(['伊諾坐在皮箱上，望著長長的石階。','我｜你到底帶了什麼啊？','伊諾｜衣服、零食，還有……一副盔甲。我哥說會用到。','我｜你哥是不是很喜歡騙你？','伊諾｜我現在也有點這麼覺得。你能幫我扶一下旁邊那輛推車嗎？'],balance)}
  if(n===2){markQuest('wrap');
  return say(['伊諾｜這種路燈，我家巷口也有一盞。只是從來沒亮過。','伊諾｜放假時我想買一盞給我媽。她是裁縫，晚上都得把椅子搬到窗邊，才看得清楚線頭。','他翻開衣領給你看。內側繡著兩個歪歪的字母。','伊諾｜衣服她做的。名字嘛……我自己繡的。','他從暗袋裡摸出一塊餅乾，掰了一半給你。','伊諾｜我先去找位子，待會兒見！','伊諾朝你揮揮手，小跑著先往城堡大門進去了。'],()=>{reward('wrap','碎餅乾的包裝紙','上面寫著「記得寫信回家」。',1);resume()})}
@@ -15979,8 +16076,11 @@ function interact(id){
  return say([it.cookie?'伊諾｜我的盔甲已經送到宿舍啦！還好有你。':'伊諾｜我把盔甲留在碼頭了。明天再說吧。',s.done?'伊諾｜好險你有把照片收好。':'伊諾一直盯著奶油。為了讓它融得慢一點，他把碟子挪到了冰蘋果汁旁。'])
  }
  if(id==='sail'){
- if(!n){if(!s.letter||!s.met)return say(['船夫｜還有一小段。'+(!s.letter?'那封信是你的吧？別讓風吹走了！':'去陪那個帶大箱子的孩子聊聊吧。他一路都沒停過嘴。')])
- return say(['船夫｜要靠岸囉！先別急著跳，等我把繩子拴好。','船夫｜昨晚有個孩子把整箱衣服忘在船上，害我早上又跑一趟。拜託，走之前看看座位底下。','你拎起旅行袋。Bes 一屁股坐了上去。','我｜下來，我要拿東西了。','Bes 慢慢瞇起眼睛。你只好連貓帶袋子一起提了起來。'],deckStart)}
+ if(!n){if(!s.letter||!s.met)return say(['船夫｜還有一小段。'+(!s.letter?'那封信是你的吧？別讓風吹走了！':'去陪那個帶大箱子的孩子聊聊吧。他一路都沒停過嘴。')],resume,null,'sail')
+ return say(['船夫｜要靠岸囉！先別急著跳，等我把繩子拴好。','船夫｜昨晚有個孩子把整箱衣服忘在船上，害我早上又跑一趟。拜託，走之前看看座位底下。',...(s.floatingCase?['船夫｜喲，你這只倒是跟得緊。','我｜剛才我一停，它還撞了我一下。','船夫｜先把它繫在長椅旁吧。靠岸的時候，船會晃。']:['你拎起旅行袋。Bes 一屁股坐了上去。','我｜下來，我要拿東西了。','Bes 慢慢瞇起眼睛。你只好連貓帶袋子一起提了起來。'])],()=>{
+  deckStart()
+  if(s.floatingCase){deckTalk.park=true;deckTalk.partner='sail'}
+ },null,'sail')}
  if(!it.ropeKnot){return say(['船夫｜原來剛才跑到我腳邊的是你家的貓啊。','我｜有打擾到你嗎？','船夫｜沒有，挺好。我以前養的也是這種花色，不過腿比牠長一點。','Bes 把頭轉開了。','船夫笑著從口袋掏出一截藍繩，兩三下打成結實的繩結。「來，下雨天掛書包上，不會鬆。」'],()=>{reward('ropeKnot','藍線船結','船夫隨手打了個不會鬆的水手結，說下雨天可以綁在書包上。',1);resume()})}
  return say(['船夫｜繩結還綁著呢？有空再回來搭船看湖吧。'])
  }
