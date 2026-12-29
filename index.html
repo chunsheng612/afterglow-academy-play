@@ -1295,6 +1295,11 @@ function ferryGesture(id){
   const elapsed=time-shot3.beat/1000
   return id===speaker&&elapsed>0&&elapsed<1.38?elapsed:0
  }
+ if(save.n===5&&shot3&&['west','bench'].includes(shot3.scene)){
+  const speaker={'伊諾':'ino','莉亞':'lia','芮姨':'warden','我':'me'}[shot3.name]
+  const elapsed=time-shot3.beat/1000
+  return id===speaker&&elapsed>0&&elapsed<1.38?elapsed:0
+ }
  if(save.n>3||deckTalk?.who!==id)return 0
  const t=time-deckTalk.beat
  return t<1.38?t:0
@@ -3209,7 +3214,7 @@ function visitWest(){
  const finish=()=>{
   if(!voyage?.west)return
   voyage=null
-  say(['吃完早餐，你和伊諾、莉亞沿著水路圖上的藍線，穿過長廊，爬上西塔。最後幾級石階太高，Bes 乾脆踩著你的鞋尖往上爬。','門裡有個穿棕外套的女人，正拿一塊手帕擦地上的水。','伊諾｜昨晚就是這個聲音。我趴在桌子底下，聽見水從石板下面流過去。','莉亞｜可是我記得，燈先閃了一下，然後才聽到那一聲巨響。','女人把濕手帕擰進木桶裡。「你們坐在哪一桌？有沒有人受傷？」'])
+  say(['吃完早餐，你和伊諾、莉亞沿著水路圖上的藍線，穿過長廊，爬上西塔。最後幾級石階太高，Bes 乾脆踩著你的鞋尖往上爬。','門裡有個穿棕外套的女人，正拿一塊手帕擦地上的水。','伊諾｜昨晚就是這個聲音。我趴在桌子底下，聽見水從石板下面流過去。','莉亞｜可是我記得，燈先閃了一下，然後才聽到那一聲巨響。','女人把濕手帕擰進木桶裡。「你們坐在哪一桌？有沒有人受傷？」'],resume,'west')
  }
  modal('voyage','<div class="chapter" style="left:auto;right:5%"><small>第四章　·　九月二日　07:20</small><h2>西塔的那一聲</h2></div><button>略過動畫 ›</button>',finish)
  voyage={west:true,start:performance.now(),after:finish,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches}
@@ -3339,7 +3344,7 @@ function westInteract(id){
   return say(['伊諾｜小心！要是又停電……','莉亞｜這是模型。你看，電線只接到這盞小燈。','伊諾｜好。那我盯著燈。你把底下的金把手往右推，讓水流到噴泉。','我｜等燈熄了，我再慢慢推回來。看看能不能像昨晚一樣，燈亮了，噴泉也還有水。'],splitWest,'bench')
  }
  if(id!=='warden')return
- if(!w.met)return say(['我｜我們坐在噴泉旁邊。沒有人受傷。您是這裡的管理員嗎？','芮姨｜對，叫我芮姨就好。昨晚燈一滅，我就拚命搖那個把手，搖到今天連杯子都拿不穩。','她想倒茶，杯沿在壺嘴上磕了兩下。伊諾伸手接過茶壺。','我｜我們查到噴泉的水是從這裡來的。那聲巨響也跟這裡有關嗎？',w.balanced||w.flow?'芮姨｜我看你們已經在試了。能陪我把昨晚的事從頭想一遍嗎？':'芮姨｜你們幫我看兩樣東西，好嗎？右邊是我卸下來的配重架，底下卡了東西。水輪邊有個小模型，能看出水往哪裡走。','芮姨｜真閘門已經鎖住了。模型隨你們試，樓下的燈不會滅。'],()=>{w.met=true;resume()},'west')
+ if(!w.met)return say(['我｜我們坐在噴泉旁邊。沒有人受傷。您是這裡的管理員嗎？','芮姨｜對，叫我芮姨就好。昨晚燈一滅，我就拚命搖那個把手，搖到今天連杯子都拿不穩。','她想倒茶，杯沿在壺嘴上磕了兩下。伊諾伸手接過茶壺。','你把早上補好的水路圖攤開，指著月牙。','我｜在大廳只關了這一路，石縫就停了。水從您這裡來，那聲巨響呢？',w.balanced||w.flow?'芮姨｜我看你們已經在試了。能陪我把昨晚的事從頭想一遍嗎？':'芮姨｜你們幫我看兩樣東西，好嗎？右邊是我卸下來的配重架，底下卡了東西。水輪邊有個小模型，能看出水往哪裡走。','芮姨｜真閘門已經鎖住了。模型隨你們試，樓下的燈不會滅。'],()=>{w.met=true;resume()},'west')
  if(w.complete)return westNotes()
  if(!w.balanced||!w.flow)return say([w.balanced?'芮姨｜這是固定閘門的銅銷。它斷了，閘門就會滑到底。試著把模型的把手推到底，看看燈怎麼了。':'芮姨｜把黃銅塊放到托盤上。等架子上的兩條線對齊，抽屜就能拉開。'])
  return say(['你把兩截銅銷放在桌上。芮姨從口袋裡摸出一枚新的，排在它們旁邊。','芮姨｜今天早上才送來的。晚了一個晚上。',w.log?'我｜您三天前就看見裂痕了。那張修理單還在桌上。':'芮姨｜我三天前就看見裂痕了。我想，撐過一頓晚飯，明早就能換了。','伊諾｜可是昨晚坐在底下的是我們。','芮姨把那枚新銅銷握在手裡，過了好一會兒才鬆開。','芮姨｜我知道。昨天要是我先把閘門停下來，你們就不會在黑漆漆的大廳裡等那麼久。','莉亞把模型的把手慢慢往右推。「銅銷一斷，閘門就往下滑。水往噴泉那條管子跑，水輪慢了，燈就滅了。」','我｜閘門跌到底，配重撞上底座。那一聲響，連大廳的地板都在震。','芮姨｜我把閘門搖回來一點，先讓燈亮。剩下的水還往噴泉流。','伊諾｜所以我後來才聽見水聲。','芮姨翻開簿子。「你們願意陪我去找校長嗎？我得把昨晚的事說清楚。」'],westDecision,'west')
@@ -3385,6 +3390,13 @@ function balanceWest(){
  const total=()=>weights.reduce((s,n)=>s+(used.has(n)?n:0),0)
  const height=()=>62+(total()-5)*4
  const tween=t=>from+(height()-from)*(view.still?1:smoothStep((t-changed)/430))
+ const overTray=p=>p.x>=234&&p.x<=405&&p.y>=24&&p.y<=115
+ const overShelf=p=>p.y>=113&&p.y<=159&&p.x>=14&&p.x<=407
+ function preview(){
+  if(!drag?.move||drag.drawer)return null
+  const valid=drag.tray?overShelf(drag):overTray(drag)
+  return valid?total()+(drag.tray?-drag.i:drag.i):null
+ }
  function paint(t){
    westPanel('mg_balance')
    const h=tween(t),left=124-h,eq=total()===5&&Math.abs(h-62)<.3
@@ -3441,7 +3453,16 @@ function balanceWest(){
     if(used.has(i)||drag?.move&&drag.i===i)westText(i,x,148,'#a7aabe')
     else block(i,x,138)
    }
-   if(drag?.move&&!drag.drawer)block(drag.i,drag.x,drag.y)
+   if(drag?.move&&!drag.drawer){
+    const next=preview()
+    if(next!=null){
+     const y=85+(next-5)*4
+     box(233,y,36,3,next===5?'#a4ffde':'#ffe5a0')
+     edge(247,100,135,19,'#172238')
+     westText('放手後：'+next+' 格',314,114,next===5?'#a4ffde':ivory,12)
+    }
+    block(drag.i,drag.x,drag.y)
+   }
  }
  function block(i,x,y){
   c.drawImage(imgs.prop_weight_block,x-21,y-18,42,36)
@@ -3453,7 +3474,7 @@ function balanceWest(){
   else{
    const tray=p.y<116
    const i=tray?Math.floor((p.x-252)/32)+1:Math.floor((p.x-14)/98)+1
-   if(i<1||i>4||tray&&(!used.has(i)||Math.abs(p.y-height()-14)>20))return
+   if(i<1||i>4||tray&&(!used.has(i)||Math.abs(p.y-tween(performance.now())-14)>21)||!tray&&used.has(i))return
    drag={i,tray,...p}
   }
   drag.start=p
@@ -3462,18 +3483,25 @@ function balanceWest(){
   if(!drag)return
   if(Math.hypot(p.x-drag.start.x,p.y-drag.start.y)>5)drag.move=true
   Object.assign(drag,p)
+  const next=preview()
+  if(next!=null)view.hint=next===5?'刻線會對齊，可以放手。':next<5?'放手後右盤還偏高。':'放手後右盤會太低。'
+  else if(drag.move&&!drag.drawer)view.hint=drag.tray?'拖回底下的架子。':'拖到右邊托盤上再放手。'
  }
- view.cancel=()=>drag=null
+ view.cancel=()=>{
+  drag=null
+  view.hint='配重留在原位。點銅塊，或拖到右盤。'
+ }
  view.up=p=>{
   if(!drag)return
   view.move(p)
   const {i,drawer,move,tray,start:dragStart}=drag
   drag=null
+  if(p.x<0||p.x>420||p.y<0||p.y>159)return view.cancel()
   if(drawer){
    if(move&&p.y<dragStart.y+8){view.hint='把抽屜往下拉，也可以直接點一下。';return}
    return open()
   }
-  if(move&&(tray?p.y<113:p.x<234||p.x>405||p.y<24||p.y>115)){
+  if(move&&!(tray?overShelf(p):overTray(p))){
    view.hint=tray?'把銅塊放回底下的架子。':'莉亞｜往右邊的吊盤放。直接點銅塊也可以。';return
   }
   from=tween(performance.now());changed=performance.now()
@@ -3496,28 +3524,42 @@ function balanceWest(){
 }
 function splitWest(){
  const view=detailView3('西塔的分水模型',463,165,'往右推金把手，看看哪個位置會讓燈熄滅。',frame)
- let level=0,dark=false,angle=0,last=performance.now(),held=false
+ let level=0,dark=false,angle=0,last=performance.now()
+ let held=null
+ const onRail=p=>p.x>=38&&p.x<=383&&p.y>=97&&p.y<=159
+ function hint(){
+  return level>=3?'伊諾｜燈滅了！往左退，別讓噴泉乾掉。':level===0?'水全進了水輪，噴泉是乾的。':dark||held?.sawDark?'燈亮了，噴泉還有水。可以放手。':'燈還亮著，再多分一點水給噴泉。'
+ }
  function slide(p){
   const n=Math.max(0,Math.min(6,round((p.x-60)/50)))
   if(n===level)return
-  level=n;tone(500-48*level,.1)
-  view.hint=level>=3?'伊諾｜燈滅了！往左退，別讓噴泉乾掉。':level===0?'大廳亮著，噴泉是乾的。':dark?'燈亮了，噴泉還有水！放開把手看看。':'燈還亮著，再多分一點水給噴泉。'
+  level=n;tone(500-48*level,.1,.024)
+  if(level>=3)held.sawDark=true
+  view.hint=hint()
  }
  view.down=p=>{
-  held=p.y>=97
-  if(held)slide(p)
-  else view.hint='伊諾｜把手在底下那條橫桿上。也能直接點刻度。'
+  if(!onRail(p)){
+   view.hint='伊諾｜把手在底下那條橫桿上。也能直接點刻度。';return
+  }
+  held={level,sawDark:false}
+  slide(p)
  }
- view.move=p=>{if(held)slide(p)}
- view.cancel=()=>held=false
+ view.move=p=>{
+  if(held&&onRail(p))slide(p)
+ }
+ view.cancel=()=>{
+  if(!held)return
+  level=held.level;held=null
+  view.hint='把手回到上次的位置。'+hint()
+ }
  view.up=p=>{
   if(!held)return
-  held=false;slide(p)
-  if(level>=3)dark=true
+  if(!onRail(p))return view.cancel()
+  slide(p)
+  dark=dark||held.sawDark;held=null
   if(dark&&level>0&&level<3)complete3(view,finish,'小燈重新亮起，池面也還有波紋。',1500)
  }
  function frame(t){
-  if(level>=3)dark=true
   angle+=Math.min(.05,(t-last)/1000)*(6-level)*.66;last=t
    westPanel('mg_flume')
    const lit=level<=2,ts=t*.001
@@ -3600,6 +3642,7 @@ function splitWest(){
     box(tx-1,113,3,18,ink);box(tx,114,2,16,i===level?'#ffe7a2':ivory)
     westText(i,tx+1,150,i===level?gold:'#d5e4f2')
    }
+   if(held)box(48+level*50,105,24,29,'#ffe69d66')
    const kx=50+level*50
    bayerShadow(kx+10,138,14,4,.36,2)
    edge(kx,105,21,31,'#8f4f20');box(kx+3,108,15,24,'#cf8938');box(kx+4,109,13,12,gold);box(kx+5,110,11,2,'#fff4c7')
@@ -3622,9 +3665,17 @@ function westStory(now,shot){
  westBackground()
  const step=smoothStep(t/1.35)
  const nod=n=>shot.name===n?3*Math.sin(PI*smoothStep(b/.55)):0
- if(!atBench)person('warden',x-72,y-nod('芮姨'),1)
- person('lia',x+67,y-nod('莉亞'),-1)
- person('ino',x+22,y+6-nod('伊諾'),-1)
+ if(!atBench)person('warden',x-72,y,1)
+ if(!atBench&&shot.line===4&&!save.west.met){
+  const lay=smoothStep(b/.62)
+  at(x-33+12*lay,y+13,()=>{
+   c.rotate(-.16*(1-lay));edge(-20,-7,40,14,'#f2d7a1')
+   streak(-13,2,13,-2,'#499bc1',2)
+  })
+ }
+ person('lia',x+67,y,-1)
+ const reach=!atBench&&shot.line===3&&!save.west.met?Math.sin(PI*smoothStep(b/.78)):0
+ person('ino',x+22-11*reach,y+6-nod('伊諾'),-1)
  person('me',x-22-16*(1-step),y+9,-1,step<1?t*5:0,false,1,null,'SW',!!save.hold)
  if(!save.hold)kitty(x-49-21*(1-step),y+16-5*Math.sin(PI*step),1,step<1?t*5:0,t>1.3,1,'SE')
  const pan=shot.from+(shot.pan-shot.from)*smoothStep(b/.55)
@@ -3695,18 +3746,25 @@ function armorRoll(phase){
 }
 function armorCamera(cb){
  const t=cb.timer,p=cb.phase
+ if(p==='introTalk')cb.recoverTime=(performance.now()-cb.recoverAt)/1000
  if(!['charge','danger','focus','warning','cutscene','introTalk'].includes(p))return
  const still=reduced18()
  let x=cb.enemies[0].x-45*smoothStep((t-2)/1.65),z=2.48
+ if(p==='danger'){x=170;z=2.13}
  if(p==='charge'){
-  z=still?1:1+1.48*smoothStep(t/3.5)
+  const near=smoothStep((t-2.5)/1.3)
+  x=cb.enemies[0].x-64*near
+  z=still?1:1+1.66*smoothStep(t/2.4)-.53*near
  }else if(p==='focus'||p==='warning'){
   const f=still||p==='warning'?1:smoothStep(t/1.45)
   x=189+356*f;z=2.48+.55*f-.9*Math.sin(PI*f)
  }else if(p==='cutscene'){
   const f=still?1:smoothStep((t-.3)/.88),recoil=smoothStep((t-2.12)/1.2)
   x=545-342*f-58*recoil;z=3.03-.54*f-.95*Math.sin(PI*f)-.12*recoil
- }else if(p==='introTalk'){x=145;z=2.37}
+ }else if(p==='introTalk'){
+  const q=still?1:smoothStep(cb.recoverTime/1.06)
+  x=154+20*q;z=2.44-.62*q
+ }
  if(z<=1)return
  copyStage(passageFrame)
  frameCamera(passageFrame,Math.max(320/z,Math.min(640-320/z,x)),Math.min(230,360-180/z),z)
@@ -3868,14 +3926,14 @@ function updateCorridorBattle(dt){
  if(cb.phase==='charge'){
   const a=cb.enemies[0],step=Math.floor(cb.timer*2.6)
   cb.timer+=dt
-  player.x=106-9*smoothStep(cb.timer/.45)
+  player.x=106-14*smoothStep((cb.timer-.37)/.76)
   player.m=cb.timer<.45?cb.timer*6:0
   a.x=430-196*Math.min(1,(cb.timer/3.8)**2)
   a.moving=true;a.walkPhase+=dt*(3+cb.timer*2)
   if(step!==Math.floor(cb.timer*2.6))tone(105,.19,.025+cb.timer*.009,0,'triangle')
   if(cb.timer>=3.8){
    a.moving=false;cb.phase='danger'
-   say(['鐵靴在石板上刮出一道白痕。斧頭已經抬到你眼前。','莉亞｜快躲開！我來顧 Bes！'],()=>{
+   say(['鐵靴在石板上刮出一道白痕。盔甲停在你面前，斧頭往上一抬。','莉亞｜往後退！Bes，到我這裡！'],()=>{
     inoHero={x:545,y:274,face:-1,slash:0}
     armorRoll('focus')
    })
@@ -3926,6 +3984,8 @@ function updateCorridorBattle(dt){
    inoHero.face=-1
    inoHero.x=142
    cb.phase='introTalk'
+   cb.recoverTime=0
+   cb.recoverAt=performance.now()
    say([
     '你一抬頭，伊諾已經擋在你前面。他握著法杖的手還在抖。',
     save.deeds?.deck==='help'?'伊諾｜昨天船上是你拉住我。今天換我，剛剛好。':'伊諾｜你沒事吧？我剛才差點就趕不上了。',
@@ -4139,12 +4199,27 @@ function drawCorridorOverlay(){
  // Ino hero standing in cutscene
  if(inoHero&&corridorBattle&&['intro','charge','danger','focus','warning','cutscene','introTalk'].includes(corridorBattle.phase)){
   // Lia stays between the charging armor and the cat, clear of Ino's landing.
-  if(!save.hold)person('lia',56,265,1,0,false,1)
+  if(!save.hold){
+   const fright=['danger','focus','warning','cutscene','introTalk'].includes(corridorBattle.phase)
+   person('lia',fright?77:56,265,1,0,false,1)
+  }
   const cb=corridorBattle,run=cb.phase==='cutscene'&&!reduced18()&&(cb.timer<1.14||cb.timer>2.8)
-  person('ino',inoHero.x,inoHero.y,inoHero.face,run?cb.timer*6:0,false,1)
+  const bracing=cb.phase==='cutscene'&&!reduced18()
+      ?smoothStep((cb.timer-1.16)/.42)*(1-smoothStep((cb.timer-1.78)/.32)):0
+  at(inoHero.x,inoHero.y,()=>{
+   c.rotate(.19*bracing)
+   person('ino',0,0,inoHero.face,run?cb.timer*6:0,false,1)
+  })
   if(cb.phase==='introTalk'||inoHero.slash>0){
    const f=inoHero.face,shiver=cb.phase==='introTalk'&&!reduced18()?Math.sin(time*20)*1.25:0
    const x=inoHero.x+10*f,y=inoHero.y-21+shiver
+   if(cb.phase==='introTalk'&&[3,4,5].includes(cb.rescueLine)){
+    const reach=reduced18()?1:smoothStep((performance.now()-cb.rescueBeat)/430)
+    const hx=player.x+12,hy=player.y-23
+    const tx=hx+(x-hx)*reach,ty=hy+(y-hy)*reach
+    streak(hx,hy+5,tx,ty+1,'#263a57',4)
+    box(tx-2,ty-1,4,4,skins[save.s]||'#ffcf9c')
+   }
    c.save();c.strokeStyle='#744127';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.lineTo(x+f*13,y-12);c.stroke();c.restore()
    star(x+f*13,y-12,2,gold)
   }
@@ -4179,7 +4254,8 @@ function drawCorridorOverlay(){
    const alpha=e.alive?1:Math.max(0,e.dieT/.85)
    c.save();c.globalAlpha=alpha
    bayerShadow(e.x,e.y+2,e.kind==='典獄'?28:20,e.kind==='典獄'?8:6,.40,2)
-   const frame=e.attackT>0||e.rush?2:e.windup>0?1:e.moving?[0,1,0,3][Math.floor(e.walkPhase)%4]:0
+   const poised=['danger','focus','warning'].includes(corridorBattle.phase)
+   const frame=e.attackT>0||e.rush?2:e.windup>0||poised?1:e.moving?[0,1,0,3][Math.floor(e.walkPhase)%4]:0
    c.save();c.translate(round(e.x),round(e.y+2))
     // All Ch 4 sprite sheets face left naturally -> flip when e.face > 0
     if(e.face>0)c.scale(-1,1)
@@ -15840,7 +15916,13 @@ function say(lines,after=resume,scene3=null,partner=null){
    shot3={scene:scene3,born,line:idx,beat:performance.now(),name,from:cameraPan,pan,prev7:previous7}
    cameraPan=pan
   }
-  if(['danger','warning','introTalk'].includes(corridorBattle?.phase))M.classList.add('closeup')
+  if(['danger','warning','introTalk'].includes(corridorBattle?.phase)){
+   M.classList.add('closeup')
+   if(corridorBattle.phase==='introTalk'){
+    corridorBattle.rescueLine=idx
+    corridorBattle.rescueBeat=performance.now()
+   }
+  }
   opened=performance.now()
   M.onclick=ev=>{if(ev.target===M)ev.stopPropagation()}
   M.querySelector('.dialog').onclick=next;waitKey=next;tone(392,.11,.013)
