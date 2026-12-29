@@ -753,6 +753,16 @@ p{margin:.48em 0}
 .spellSlice:hover{filter:brightness(1.4)}
 @media(max-width:600px){#fightHint{top:17%}#wheel.battleDial{min-width:48px;min-height:48px}}
 .skip12{position:absolute;right:3%;bottom:5%;pointer-events:auto;font-size:.78em} .skip12:hover{transform:none}
+#modal.signal #cupRim{position:absolute;transform:translate(-50%,-50%);width:max(46px,13%);height:max(46px,20%);padding:0;background:transparent;border:0;box-shadow:none;filter:none}
+#cupRim:focus-visible{outline:2px solid #ffdd80}
+#food .row{touch-action:none;cursor:pointer;user-select:none;border-radius:.35em;margin:.25em 0;padding:.12em .4em;min-height:2.55em;background:#203557}
+#food .giver{background:#473e40}
+#food .receiver{box-shadow:inset 0 0 0 2px #ffd980}
+#food .row>em{min-width:5em;text-align:center}
+#food .loaf:empty{min-width:4em;border-bottom:3px solid #adc1d5;border-radius:50%}
+#modal .panel.welcomeMini,#modal .panel:has(#food){max-height:97%;font-size:min(1em,2.85cqh)}
+#modal .panel.welcomeMini h2,#modal .panel:has(#food) h2{margin:.15em 0}
+@media(orientation:portrait){#modal .panel.welcomeMini,#modal .panel:has(#food){font-size:12px}}
 </style>
 <div id="stage">
  <div id="bootLoader" aria-live="polite">
@@ -1279,13 +1289,13 @@ function pickIdleKey(prefix,dirKey){
 }
 // Gesture only on the speaking character. Keep the feet fixed and hinge the existing sleeve at the elbow.
 function ferryGesture(id){
- if(mode!=='talk'||save?.n!==0||deckTalk?.who!==id||reduced18())return 0
+ if(mode!=='talk'||!save||save.n>3||deckTalk?.who!==id||reduced18())return 0
  const t=time-deckTalk.beat
  return t<1.38?t:0
 }
 function ferrySpeaker(img,id,t,breath){
  const u=Math.max(0,t-.19)
- const wave=deckTalk.wave?smoothStep(u/.32)*(1-smoothStep((u-.76)/.37)):0
+ const wave=deckTalk.wave&&(id==='ino'||id==='sail')?smoothStep(u/.32)*(1-smoothStep((u-.76)/.37)):0
  c.save()
  c.rotate((id==='ino'?1:-1)*.052*Math.sin(PI*t/1.38)*Math.sin(t*6))
  if(!wave)drawGroundedSprite(img,0,60,breath)
@@ -2216,6 +2226,8 @@ function stairFilm(t){
    else person('me',x,y,1,u*24,true,scale,null,dir,!!save.hold)
   }
   climb(0,false);if(!save.hold)climb(.22,true)
+  const bagStep=smoothStep((t-.25)/3.24)
+  movingCase(555+9*bagStep,165-67*bagStep,t,.91-.14*bagStep)
   copyStage(passageFrame)
   const focus=smoothStep(t/1.1)
   frameCamera(passageFrame,320+191*focus,180-(44+56*smoothStep((t-.6)/2.7))*focus,1+1.72*focus)
@@ -2225,6 +2237,7 @@ function stairFilm(t){
   passageSet(2)
   const f=smoothStep((t-3.44)/1.25)
   companions(288,345-49*f,14*f,264,349-49*f,20*f)
+  movingCase(335,344-49*f,t)
   copyStage(passageFrame)
   if(reveal<1)c.drawImage(gatePaint,0,0)
   const z=1+.32*(1-f)
@@ -2255,6 +2268,13 @@ function doorFilm(t){
   }
   c.restore()
   if(open>0)softPool(320,154,55*open,17,'#ffbb60',.36*open)
+  if(carryingCase()){
+   const leave=smoothStep(t/2.15)
+   c.save();c.globalAlpha=1-smoothStep((leave-.71)/.29)
+   person('porter',391+98*leave,195-27*leave,1,leave*18,false,1,[0,4,1,'#734264'],'SE')
+   movingCase(362+98*leave,201-27*leave,t,.87)
+   c.restore()
+  }
   const y=205-49*approach-34*walk
   companions(320,y,approach<1?approach*16:walk*12,296,y+4,approach<1?approach*22:walk*16,'N',1-.13*walk)
   if(t>1&&t<1.92){
@@ -2297,7 +2317,7 @@ function feastView(f,t){
  const knock=speech||seat&&t>4.4
  const hand=knock?round(3*Math.sin(clock*6)):0
  person('professor',275,135,1,0,false,.94,[0,4,1,'#613c48'],'SE')
- person('head',320,143,1,0,false,1.16,null,'S')
+ person('head',320,143+(still?0:round(1.5*Math.sin(6*ferryGesture('head')))),1,0,false,1.16,null,'S')
  edge(304,119,32,22,'#6d3641');box(305,122,30,2,gold)
  edge(300,116,40,5,'#ac6338');edge(309,124,22,16,'#242d5a');star(320,131,5,gold)
  box(335,110+hand,2,7,ivory);oval(336,109+hand,3,2,'#ffe4a6')
@@ -2305,12 +2325,13 @@ function feastView(f,t){
  art('pool',320,223)
  // Dining companions sit across the table from the player.
  const group=photo||stage==='portrait'
- const bob=(i)=>dining?round(1.8*Math.sin(clock*4+i)):0
+ const bob=(i)=>dining&&!still?round(1.8*Math.sin(clock*4+i)):0
  if(group){
   // Framed from the opposite end of the carpet, with an unobstructed sightline.
   const settle=photo?ease(0,1.36):1
-  person('ino',284,282,1)
-  person('lia',356+46*(1-settle),282+13*(1-settle),-1,settle<1?settle*18:0)
+  const lean=photo&&!still?ease(1.45,.8):1
+  person('ino',284+7*lean,282,1)
+  person('lia',356+46*(1-settle)-6*lean,282+13*(1-settle),-1,settle<1?settle*18:0)
   person('me',320,284,1,0,false,1,null,'S',true)
   edge(240,294,160,17,'#804030');box(240,295,160,2,gold)
  }else{
@@ -2381,10 +2402,32 @@ function feastView(f,t){
   if(returning)softPool(562-91*ease(0,2.3),166+14*ease(0,2.3),54,43,'#ffa440',.43*dark)
   if(!outage){
    softPool(485,250,102,54,'#607ac3',.19*dark)
-   if(f.ring){
-    const r=(clock-f.ring)*34
-    if(r>=0&&r<35){c.strokeStyle='#ffdfa1';c.beginPath();c.ellipse(458,252,r,r*.5,0,0,2*PI);c.stroke()}
-   }
+  }
+ }
+ if(night&&(f.signalAt!=null||f.answerAt!=null)){
+  const answering=f.answerAt!=null
+  const u=answering?1-smoothStep((time-f.answerAt-.46)/.95):smoothStep((time-f.signalAt)/.72)
+  const q=still?1:u
+  x=320+138*q;y=180+69*q;z=1+1.95*q
+  const age=time-(answering?f.answerAt:f.ring??-9)
+  const ring=(x,y,t,col)=>{
+   if(still||t<0||t>.72)return
+   c.save();c.globalAlpha=1-t/.72;c.strokeStyle=col
+   c.beginPath();c.ellipse(x,y,10+26*t,4+15*t,0,0,2*PI);c.stroke();c.restore()
+  }
+  softPool(458,251,39,31,'#89bcff',.33)
+  edge(451,249,14,15,'#506489')
+  oval(458,249,8,4,'#ffe09a');oval(458,249,6,2,'#1e304c')
+  box(453,253,2,8,'#b7cee8')
+  if(!answering)halo(458,250,14,'#ffe3a5')
+  const strike=still?0:Math.max(0,1-age/.26)
+  streak(481,229+strike*8,469-strike*4,241+strike*7,ivory,2)
+  oval(469-strike*4,241+strike*7,3,4,ivory)
+  ring(458,249,age,'#ffe3aa');ring(438,277,age-.31,'#94dbff')
+  const target=$('cupRim')
+  if(target){
+   target.style.left=(320+(458-x)*z)/6.4+'%'
+   target.style.top=(180+(250-y)*z)/3.6+'%'
   }
  }
  copyStage(passageFrame)
@@ -14850,7 +14893,10 @@ function present(o){
 function actor(x,y){return {x,y,face:1,back:false,dir:'SE',m:0}}
 function place(n,x,y){
  if(n===4&&!walk(n,x,y)){x=Math.max(35,Math.min(605,x));y=Math.max(226,Math.min(324,y))}
- guideUntil=0;save.n=n;if(n===2)save.seenYard=true;if(n===3)save.seenHall=true;sitting=null;floorSit=null;besAct=null;bubbles=[];npcPos={};benchVisit=null;castUntil=0;hoveredId=window.hoveredId=null;player=actor(x,y);cat=actor(x-24,y+4);if(n===4&&!walk(n,cat.x,cat.y))cat=actor(x+24,y);if(!walk(n,cat.x,cat.y))cat=actor(x,y);steps=[];trail=[];routeTo=null;near=null;scene=(save.morning&&n===3?morningHall:scenes[n]).map(([id,name,x,y])=>({id,name,x,y}));if(n>=14)setupWinter();else if(n>=10)setupFall();window.castFx?.('clearAll');window.castFx?.('portal',x,y);persist();hud()}
+ guideUntil=0;save.n=n;if(n===2)save.seenYard=true;if(n===3)save.seenHall=true;sitting=null;floorSit=null;besAct=null;bubbles=[];npcPos={};benchVisit=null;castUntil=0;hoveredId=window.hoveredId=null;player=actor(x,y);cat=actor(x-24,y+4);if(n===4&&!walk(n,cat.x,cat.y))cat=actor(x+24,y);if(!walk(n,cat.x,cat.y))cat=actor(x,y);steps=[];trail=[];routeTo=null;near=null;scene=(save.morning&&n===3?morningHall:scenes[n]).map(([id,name,x,y])=>({id,name,x,y}));if((n===1||n===2)&&carryingCase()){
+  scene.push({id:'bag',name:'旅行袋',x:x+43,y:y-45,side:1})
+ }
+ if(n>=14)setupWinter();else if(n>=10)setupFall();window.castFx?.('clearAll');window.castFx?.('portal',x,y);persist();hud()}
 function move(a,dx,dy){if(dx)a.face=Math.sign(dx);a.back=dy<0&&Math.abs(dy)>Math.abs(dx)*.4;a.dir=dir8(dx,dy,a.dir);a.x+=dx;a.y+=dy;a.m=(a.m||.1)+Math.hypot(dx,dy)*.23;if(Math.random()<(a===player?.18:.12))window.castFx?.('step',a.x,a.y)}
 function follow(a,queue,speed){if(!queue.length){a.m=0;return}
  while(speed>0&&queue.length){let b=queue[0],l=dist(a,b);if(l<.01){queue.shift();continue}let r=Math.min(speed/l,1);move(a,(b.x-a.x)*r,(b.y-a.y)*r);speed-=l;if(r===1)queue.shift()}}
@@ -14959,7 +15005,7 @@ function update(dt){
  if(!sitting&&!floorSit&&!save.hold)follow(cat,trail,dt*100)
  updateBenchVisit(dt)
  for(let i=bubbles.length-1;i>=0;i--){bubbles[i].t+=dt;if(bubbles[i].t>=bubbles[i].dur)bubbles.splice(i,1)}
- let item=scene.filter(o=>present(o)&&!(n===0&&save.floatingCase&&o.id==='bag')&&dist(objPos(o),a)<itemRange(o)).sort((l,r)=>dist(objPos(l),a)-dist(objPos(r),a))[0]
+ let item=scene.filter(o=>present(o)&&!(carryingCase()&&o.id==='bag')&&dist(objPos(o),a)<itemRange(o)).sort((l,r)=>dist(objPos(l),a)-dist(objPos(r),a))[0]
  if(item!==near){near=item;hud()}
 }
 function itemRange(o){return ['pool','banquet','guests'].includes(o.id)?78:46}
@@ -14979,6 +15025,10 @@ function passage(n,after){
  const finish=()=>{
   if(mode!=='voyage'||voyage?.after!==finish)return
   voyage=null
+  if(n===3&&carryingCase()){
+   save.caseDelivered=true
+   save.mem.push('旅行袋跟著我爬完石階。到了城堡門口，值班學長照著姓名牌，把它送往宿舍。')
+  }
   place(n,n===2?288:320,n===2?296:288)
   player.dir=cat.dir='N';player.back=true
   after()
@@ -14988,7 +15038,13 @@ function passage(n,after){
  waitKey=finish;M.querySelector('button').onclick=finish
  voyage={n,start:performance.now(),after:finish,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,cue:0}
 }
-// Only the ferry has this travelling case. Its scene coordinates also drive hit testing and wand outlines.
+// A single travelling case follows through the gate. Its position also drives wand outlines and taps.
+function carryingCase(){return !!save?.floatingCase&&save.n<=2&&!save.caseDelivered}
+function movingCase(x,y,t,scale=1){
+ if(!carryingCase())return
+ const bob=reduced18()?0:Math.sin(t*4)*2
+ at(x,y,()=>{shadow(0,0,12,3);drawProp('prop_bag',0,-35+bob)},1,scale)
+}
 let deckTalk=null
 function floatCase(dt){
  const bag=scene.find(o=>o.id==='bag')
@@ -14997,27 +15053,35 @@ function floatCase(dt){
  const age=bag.born==null?2:time-bag.born
  const lift=still?1:smoothStep(age/.92)
  const side=bag.side??(player.x<320?-1:1)
+ const landing=save.n===1&&player.x>=136&&player.x<176&&Math.abs(player.y-206)<18
+ const distance=landing?78:47
  // Prioritize faces when both sides have props. The lake-view hotspot is empty air.
  const penalty=dir=>{
-  const x=player.x+dir*47
+  const x=player.x+dir*distance
   if(x<25||x>615)return 100
   let cost=0
   for(const o of scene){
    if(o===bag||o.id==='view'||!present(o))continue
    const p=objPos(o)
-   if(Math.abs(p.x-x)<40&&Math.abs(p.y-player.y)<78)cost+=o.id==='ino'||o.id==='sail'?10:1
+   if(Math.abs(p.x-x)<40&&Math.abs(p.y-player.y)<78)cost+=['ino','sail','elin','keeper','senior','post'].includes(o.id)?10:1
   }
   return cost
  }
- bag.side=penalty(side)>penalty(-side)?-side:side
+ bag.side=landing?1:penalty(side)>penalty(-side)?-side:side
  const park=mode==='talk'&&deckTalk?.park
- const x=park?398:Math.max(25,Math.min(615,player.x+47*bag.side))
- const ground=park?304:player.y-3
+ const gate=mode==='talk'&&deckTalk?.partner==='gate'
+ const x=gate?362:park?398:Math.max(25,Math.min(615,player.x+distance*bag.side))
+ const ground=gate?201:park?304:player.y-3
  const ease=still||bag.ground==null?1:1-Math.exp(-dt*7)
  bag.ground=(bag.ground??bag.y)*(1-ease)+ground*ease
  bag.x+=(x-bag.x)*ease*lift
  const cross=still||!lift?0:Math.max(0,1-Math.abs(bag.x-player.x)/39)
- const rise=(44+23*cross)*lift+(still?0:Math.sin(age*3)*3*lift+Math.sin(lift*PI)*7)
+ const rise=((gate?35:44)+23*cross)*lift+(still?0:Math.sin(age*3)*3*lift+Math.sin(lift*PI)*7)
+ if(save.n===1&&mode==='talk'&&deckTalk?.landing&&!still){
+  const u=smoothStep((time-deckTalk.start)/1.2)
+  bag.x=160+72*u
+  bag.ground=147+56*u
+ }
  bag.y=bag.ground-rise*(park?(still?0:1-smoothStep((time-deckTalk.start)/.79)):1)
  bag.tilt=still?0:Math.max(-.12,Math.min(.12,(bag.x-x)*.004))+.035*Math.sin(age*2.8)
 }
@@ -15029,7 +15093,7 @@ function paintCase(bag){
  })
 }
 function checkCase(s){
- if(s.floatingCase)return say(['你伸手扶正袋口。旅行袋貼著你的手心停了一下，又輕輕浮起來。'],resume,null,'bag')
+ if(s.floatingCase)return say([s.n&&s.badge?'姓名牌上寫著「'+s.name+'」。你伸手把牌子翻正，旅行袋跟著轉了半圈。':'你伸手扶正袋口。旅行袋貼著你的手心停了一下，又輕輕浮起來。'],resume,null,'bag')
  say(['你翻出兩套制服、一本空白手冊，還有一隻襪子。','我｜奇怪。我明明帶了一雙。',s.hold?'另一隻掛在 Bes 的尾巴上。':'Bes 正好坐在另一隻上面。','你把襪子塞回去，扣好搭扣。喀噠。','我｜咦？提把怎麼自己豎起來了？'],()=>{
   s.floatingCase=true
   s.mem.push('我在船上扣好旅行袋，第一次看見它自己浮起來，跟在我身邊。')
@@ -15045,6 +15109,19 @@ function frameDeckTalk(){
  const x=Math.max(320/k,Math.min(640-320/k,(partner.x+player.x)/2))
  copyStage(passageFrame)
  frameCamera(passageFrame,x,360-180/k,k)
+}
+function frameWelcome(){
+ const o=scene.find(item=>item.id===deckTalk.partner)
+ if(!o)return
+ const p=objPos(o),still=reduced18(),exit=deckTalk.depart
+ const out=exit==null?0:smoothStep((time-exit-.65)/1.2)
+ const u=(still?1:smoothStep((time-deckTalk.start)/.62))*(1-out)
+ const k=1+u*Math.min(deckTalk.landing ? .89 : 1.28,340/(Math.abs(p.x-player.x)+105))
+ const pan=deckTalk.apples==null?0:still?1:smoothStep((time-deckTalk.apples)/.76)
+ const center=deckTalk.partner==='gate'?354:(p.x+player.x)/2+pan*57
+ const x=Math.min(640-320/k,Math.max(320/k,center))
+ const y=Math.min(360-180/k,Math.max(180/k,Math.max(p.y,player.y)-(deckTalk.landing?19:7)))
+ copyStage(passageFrame);frameCamera(passageFrame,x,y,k)
 }
 function world(t){
  time=t/1000;let dt=Math.min(.05,time-lastT);lastT=time;c=ctx
@@ -15112,7 +15189,7 @@ function world(t){
  let guideActive=guideUntil>0&&time<guideUntil
  if(guideUntil>0&&time>=guideUntil){guideUntil=0;hud()}
  if(save.n>=14)winterTick(dt);else if(save.n>=10)fallTick(dt)
- if(save.n===0&&save.floatingCase)floatCase(dt)
+ if(carryingCase())floatCase(dt)
  env(save.n);const fBob=window.ferryBobY||0;c.save();
  if(screenShake>0)c.translate(round((Math.random()-.5)*screenShake*12),round((Math.random()-.5)*screenShake*8))
  if(fBob)c.translate(0,fBob);if(save.n===1&&guideActive)harbourLights();window.drawMagicBack?.(save.n,dt,steps,guideActive);let target=goal()[0],html='',stack=[]
@@ -15120,8 +15197,28 @@ function world(t){
   if(!present(o))continue
   let p=objPos(o);
   let moved=!!npcPos[o.id];
-  const companion=save.n===0&&o.id==='bag'&&save.floatingCase
-  stack.push([p.y,()=>companion?paintCase(p):save.n>=14?wArt(o):save.n>=10?fallArt(o):portTalk[o.id]?harbourCaster(o.id,p.x,p.y,moved?p.face:null,moved?p.m:0):art(o.id,p.x,p.y,moved?p.face:null,moved?p.m:0)])
+  if(save.n===1&&mode==='talk'&&o.id==='ino'&&deckTalk?.apples!=null){
+   const t=time-deckTalk.apples
+   const come=reduced18()?1:smoothStep(t/.93)
+   const give=reduced18()?1:smoothStep((t-.93)/.44)
+   const x=p.x+(185-p.x)*come,y=p.y+(208-p.y)*come
+   stack.push([y,()=>{
+    person('ino',x,y,-1,come<1?come*17:0)
+    const ax=round(x-11-9*give),ay=round(y-18-4*Math.sin(give*PI))
+    oval(ax,ay,5,5,'#782334');oval(ax,ay-1,4,4,'#e84b35')
+    box(ax-2,ay-3,2,2,'#ffe49c');box(ax,ay-7,3,2,'#93ae4c')
+   }])
+   continue
+  }
+  if(save.n===2&&mode==='talk'&&o.id==='ino'&&deckTalk?.depart!=null&&!reduced18()){
+   const u=smoothStep((time-deckTalk.depart-.72)/1.38)
+   if(u>0){
+    if(u<1)stack.push([259-u*95,()=>{c.save();c.globalAlpha=1-smoothStep((u-.88)/.12);person('ino',189+131*u,259-95*u-39*Math.sin(u*PI),1,19*u,false,1-.16*u);c.restore()}])
+    continue
+   }
+  }
+  const companion=o.id==='bag'&&carryingCase()
+  stack.push([companion?p.ground:p.y,()=>companion?paintCase(p):save.n>=14?wArt(o):save.n>=10?fallArt(o):portTalk[o.id]?harbourCaster(o.id,p.x,p.y,moved?p.face:null,moved?p.m:0):art(o.id,p.x,p.y,moved?p.face:null,moved?p.m:0)])
   if(o.id==='elin'||(sitting&&o.id==='bench'))continue
   let h=heights[o.id]||44,x=p.x,y=p.y-h-2
   let isHover=(hoveredId===o.id)
@@ -15131,6 +15228,9 @@ function world(t){
  }
  if(hoveredId==='bes'&&!save.hold){
   html+='<span class="tag hovered" style="left:'+cat.x/6.4+'%;top:'+(cat.y-30)/3.6+'%">Bes</span>'
+ }
+ if(mode==='talk'&&deckTalk?.partner==='gate'&&save.n===2){
+  stack.push([195,()=>person('porter',391,195,-1,0,false,1,[0,4,1,'#734264'],'SW')])
  }
  if(html!==labels){labelsBox.innerHTML=html;labels=html}
  let isCasting=mode==='beacon'||castUntil>0&&time<castUntil&&!player.m&&!sitting&&!floorSit
@@ -15147,8 +15247,16 @@ function world(t){
   stack.push([floorSit.y,()=>person('me',floorSit.x,floorSit.y,player.face,0,false,1,null,'SE',!!save.hold,'floorSit')])
   if(!save.hold)stack.push([cat.y,()=>kitty(cat.x,cat.y,cat.face,cat.m,floorSit.besState==='rest',1,cat.dir)])
  }else{
-  stack.push([player.y,()=>person('me',player.x,player.y,player.face,player.m,player.back,1,null,player.dir,!!save.hold,pPose)])
-  if(!save.hold)stack.push([cat.y,()=>kitty(cat.x,cat.y,cat.face,cat.m,false,1,cat.dir)])
+  const arrival=save.n===1&&mode==='talk'&&deckTalk?.landing&&!reduced18()
+  const u=arrival?smoothStep((time-deckTalk.start)/1.15):1
+  if(u<1){
+   const x=player.x-22*(1-u),y=player.y-69*(1-u)
+   stack.push([y,()=>person('me',x,y,1,u*19,false,1,null,'SE',!!save.hold)])
+   if(!save.hold)stack.push([y+4,()=>kitty(x-24,y+4-6*Math.abs(Math.sin(PI*u*3)),1,u*21,false,1,'SE')])
+  }else{
+   stack.push([player.y,()=>person('me',player.x,player.y,player.face,player.m,player.back,1,null,player.dir,!!save.hold,pPose)])
+   if(!save.hold)stack.push([cat.y,()=>kitty(cat.x,cat.y,cat.face,cat.m,false,1,cat.dir)])
+  }
  }
  if(save.n===3)hallBread(dt,stack,guideActive)
  stack.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]())
@@ -15170,13 +15278,16 @@ function world(t){
  if(save.n>=14)winterOverlay();else if(save.n>=10)fallOverlay()
  if(mode==='dawnDetail')paintDetail3(t)
  if(mode==='talk'&&shot3)paintStory3(t)
- if(mode==='talk'&&save.n===0&&deckTalk?.partner)frameDeckTalk()
+ if(mode==='talk'&&deckTalk?.partner){
+  if(save.n===0)frameDeckTalk()
+  else frameWelcome()
+ }
  if(mode==='black')box(0,0,640,360,'#080a1bef')
  requestAnimationFrame(world)
 }
 function label(o){return o.id==='ino'&&save.met?'伊諾':o.id==='ron'&&save.ron?'洛恩':o.id==='lia'&&save.lia?'莉亞':o.name}
 function walkTo(item){if(mode!=='play')return;if(sitting)standUpFromBench();floorSit=null;besAct=null
- if(save.n===0&&save.floatingCase&&item.id==='bag')return interact('bag')
+ if(carryingCase()&&item.id==='bag')return interact('bag')
  routeTo=item.id?item:null;steps=path(player,item.id?objPos(item):item,save.n,item.id?Math.min(itemRange(item)-5,36):0);if(steps.length){let last=steps[steps.length-1];window.castFx?.('click',last.x,last.y)}}
 labelsBox.onclick=e=>{let o=scene.find(v=>v.id===e.target.dataset.ref&&present(v));if(o)walkTo(o)}
 function hitTest(x,y){
@@ -15607,7 +15718,7 @@ function panel(title,body,actions=[],back=resume){
  for(let a of actions)$('acts').append(btn(...a))
 }
 function say(lines,after=resume,scene3=null,partner=null){
- deckTalk=save?.n===0?{partner,start:time}:null
+ deckTalk=save&&save.n<=3&&!scene3&&!save.morning?{partner,start:time}:null
  const born=performance.now()
  if(scene3)$('toast').style.opacity=0
  let idx=0,opened=0,cameraPan=0,previous7;function next(e){
@@ -15620,9 +15731,21 @@ function say(lines,after=resume,scene3=null,partner=null){
    rememberLine(name,msg)
   }
   if(deckTalk){
-   deckTalk.who=({'雀斑男孩':'ino','伊諾':'ino','船夫':'sail','我':'me'})[name]
+   const who=({'雀斑男孩':'ino','伊諾':'ino','船夫':'sail','我':'me','莉亞':'lia','短髮女孩':'lia','洛恩':'ron','黑髮男孩':'ron','艾琳':'elin','索蘭':'head','柚婆':'chef','守燈人':'keeper','送信的學姊':'girl','值班學長':'porter'})[name]
+   deckTalk.who=who
+   if(deckTalk.landing&&msg.startsWith('伊諾從口袋'))deckTalk.apples=time
+   if(save.n>0&&!feast){
+    const target=({girl:'post',porter:'senior'})[who]||who
+    const actor=scene.find(o=>o.id===target&&present(o))
+    if(!deckTalk.partner&&actor&&dist(player,objPos(actor))<158){
+    deckTalk.partner=target;deckTalk.start=time
+   }
+    if(save.n===2&&msg.startsWith('伊諾朝你揮揮手')){
+     deckTalk.who='ino';deckTalk.depart=time
+    }
+   }
    deckTalk.beat=time
-   deckTalk.wave=!!partner&&(name==='雀斑男孩'||name==='船夫'&&idx===1||msg.startsWith('我叫伊諾'))
+   deckTalk.wave=save.n>0?(deckTalk.depart!=null||name==='船夫'&&idx<=2||name==='伊諾'&&msg.includes('快幫我')):!!partner&&(name==='雀斑男孩'||name==='船夫'&&idx===1||msg.startsWith('我叫伊諾'))
   }
   const pIm=speakerPortrait(name)
   modal('talk','<div class="box dialog'+(pIm?' hasPortrait':'')+'">'+(pIm?'<img class="dlgPortrait" src="'+pIm.src+'" alt="'+name+'">':'')+'<h3>'+(name==='我'?esc(save.name||'我'):name||'✦　'+names[save.n])+'</h3><p>'+esc(msg)+'</p><span class="more">'+idx+' / '+lines.length+'　點對話框或按空白鍵　▾</span></div>')
@@ -15752,7 +15875,18 @@ function title(){
  if(s?.done&&!s.morning&&!s.nightStep)b.append(btn(s.pausedDawn?'繼續第二天':'九月二日　宿舍的早晨',()=>{awaken();save=s;place(s.n,...s.pos);wakeUp()}))
  b.append(btn('開始新旅程　›',()=>{awaken();if(s)panel('另開新旅程？','目前的進度會被替換。',[['取消',title],['重新開始',start,true]],title);else start()},!s),btn(sound?'♫　音樂開啟':'♫　音樂關閉',soundOn))
 }
-function landAtDock(s){sailScene(true,()=>{s.mem.push('九月一日傍晚，我抱著 Bes 走下渡船，第一次踏上學院碼頭。');place(1,154,206);reward('ticket','白石港渡船票','九月一日，下午四時。背面有枚藍色的船錨印章。',1);say(['船夫｜欸！等一下！你的船票。','我｜可是我已經下船了。','船夫｜我知道。每年都有幾個畢業生回來問我，第一次來的票還在不在。這回你自己留著。','伊諾望著石階，忽然一句話都不說了。'])})}
+function landAtDock(s){
+ sailScene(true,()=>{
+  s.mem.push('九月一日傍晚，我和 Bes 一起走下渡船，第一次踏上學院碼頭。')
+  place(1,154,206)
+  reward('ticket','白石港渡船票','九月一日，下午四時。背面有枚藍色的船錨印章。',1)
+  const apples=s.deeds?.deck==='help'
+  if(apples)s.mem.push('下船前，我和伊諾在長椅底下找到了兩顆蘋果。他把沒摔傷的那顆塞給我。')
+  say([...(carryingCase()?['船夫解開長椅旁的繩結。旅行袋晃了兩下，跟著你飄上碼頭。','船夫｜別跑那麼快！你這袋子可比你認得路。']:[]),'船夫｜欸！等一下！你的船票。','我｜可是我已經下船了。','船夫｜我知道。每年都有幾個畢業生回來問我，第一次來的票還在不在。這回你自己留著。',...(apples?['伊諾從口袋裡掏出一顆蘋果，塞進你手裡。','伊諾｜剛剛一起從長椅底下撿回來的。這顆沒撞壞，給你。','我｜那你那顆呢？','伊諾｜我把凹下去的地方吃掉了。你看，現在兩顆都好好的。']:[]),
+   '伊諾望著石階，忽然一句話都不說了。'],resume,null,'sail')
+  if(deckTalk)deckTalk.landing=true
+ })
+}
 function start(chapter=1,replay=false){
  $('receipt').hidden=true
  $('toast').style.opacity=0
@@ -15775,7 +15909,11 @@ function start(chapter=1,replay=false){
  if(chapter===4)return startWest(original)
  if(chapter===3)return beginThirdChapter(original)
  place(0,224,296)
- if(chapter===2)return landAtDock(save)
+ if(chapter===2){
+  if(original?.floatingCase)save.floatingCase=true
+  if(original?.deeds?.deck)save.deeds={deck:original.deeds.deck}
+  return landAtDock(save)
+ }
  sailScene(false,()=>say(['你搭上了前往星穹魔法學院的渡船。這是你入學的第一天，船已經開了快兩個小時。你趴在欄杆邊，望著湖面。遠處的山上，好幾扇窗戶亮了起來。','我｜還有多久才會到啊……','Bes｜喵。','腳邊的短腿貓打了個哈欠，把下巴擱在你的鞋面上。牠倒是睡得很飽。','一陣風把外套口袋裡的入學信吹了出去。幸好，信掉在甲板上。'],()=>panel('在船上走走','<p>點地面移動，點人物或物件會自動走近。點右下角的法杖或按 M，藍光會標出能互動的地方，金色光點會帶你找下一個目標。</p><p>鍵盤可用 WASD 或方向鍵走動，E 互動，空白鍵繼續對話。B 找 Bes，J 開背包。</p><small>'+(replay?'重玩期間不會覆蓋原進度。':'進度會存到目前的瀏覽器。')+'背包裡可以隨時查閱任務、物品與服裝。</small>',[['去撿信',resume,true]])))
 }
 function options(){
@@ -16013,7 +16151,7 @@ function register(){
  let name=$('name').value.trim().replaceAll('｜','丨');if(!name)return toast('在名冊上簽個名字吧。')
  Object.assign(save,draft,{name,badge:true});save.mem.push('艾琳替 Bes 補登記了。她說去年的新生帶來一匹馬。')
  reward('pin','一星入學徽章','艾琳別在我外套上的第一顆星。',1)
- say(['艾琳｜'+name+'，好啦。這枚徽章你收好。','我｜學姊，你胸前怎麼是一隻鳥？','艾琳｜學生會的。你要是也願意在這裡吹兩個鐘頭的冷風，明年可以來試試。','艾琳｜順著右邊的石階上去。要是有重行李，記得先送去推車。'])
+ say(['艾琳｜'+name+'，好啦。這枚徽章你收好。','我｜學姊，你胸前怎麼是一隻鳥？','艾琳｜學生會的。你要是也願意在這裡吹兩個鐘頭的冷風，明年可以來試試。',...(carryingCase()?['艾琳把一張寫著你名字的紙牌繫在提把上。旅行袋往上一躥，差點碰到她的鼻子。','艾琳｜哎呀，別急。跟著主人上石階，到大門口再讓學長送你去宿舍。']:['艾琳｜順著右邊的石階上去。要是有重行李，記得先送去推車。'])])
  },true]])
  function draw(){c=$('portrait').getContext('2d');c.clearRect(0,0,60,60);person('me',30,53,1,0,false,1.25,[draft.g,draft.h,draft.s,'#286382']);c=ctx
  $('style').innerHTML='';for(let [t,f] of [['男角',()=>draft.g=0],['女角',()=>draft.g=1],['髮色 '+(draft.h+1),()=>draft.h=(draft.h+1)%5],['膚色 '+(draft.s+1),()=>draft.s=(draft.s+1)%3]])$('style').append(btn(t,()=>{f();draw()},t===(draft.g?'女角':'男角')))}
@@ -16087,7 +16225,7 @@ function interact(id){
  if(id==='rope')return say(['纜繩一圈圈晾在碼頭邊。你拉了一下，整艘渡船都跟著輕輕晃動。','船夫｜別解開啊，我還在上面呢！'])
  if(id==='sign')return n===1?say(['碼頭須知｜禁止游泳。物品落水請通知管理員。','下面有一行鉛筆字。「如果掉進去的是你弟弟，也要通知管理員。」','另一個人補了一句。「看是哪個弟弟。」']):say(['公告板｜九月五日，新生尋寶。地點改到庭院。','一張小字條貼在下面。「誰拿走了噴泉邊的長柄掃帚？請放回去，謝謝。」'])
  if(id==='cart'){markQuest('cookie');return it.cookie?say(['皮箱已經放穩，伊諾還在姓名牌上畫了件盔甲。']):inoScene()===1?say(['行李運送處｜繫好姓名牌。晚餐結束前，行李會送到各位的宿舍。','伊諾把箱子抬上車，另一端的車把突然翹了起來。','伊諾｜哎！快幫我挪一下箱子！'],balance):say(['行李運送處｜繫好姓名牌。晚餐結束前，行李會送到各位的宿舍。','伊諾把裝著盔甲的行李推車留在碼頭了。車把一鬆開就翹起來，趁管理員來之前幫他把箱子排穩吧！'],balance)}
- if(id==='desk'||id==='elin'){markQuest('pin');return s.done?say(['報到處的燈還亮著，名冊上已經整齊簽滿了今晚所有新生的名字。艾琳也回城堡暖身子去了。']):s.badge?(!it.birdStamp&&id==='elin'?say(['艾琳｜對了，差點忘了蓋上這屆的紀念印貼。','艾琳在你的手冊角輕輕壓下一隻金色小鳥。「祝你和 Bes 在學院過得開心！」'],()=>{reward('birdStamp','金鳥印章貼','艾琳在新生手冊角蓋下的小印貼，祝福你和 Bes 住得開心。',1);resume()}):say(['艾琳｜'+s.name+'，你和 Bes 都登記好了。沿著右邊石階上去就到。'])):say(['綁高馬尾的女學生正忙著核對名冊。她的綠袍上別著一隻金色的小鳥。','艾琳｜別緊張。我叫艾琳，四年級。今天輪到我來接新生。','我｜如果我忘了事先登記寵物，會怎麼樣？','艾琳｜你帶了什麼？','我｜一隻貓。','艾琳低頭一看，臉都笑開了。','艾琳｜好可愛！現在補登記就好。去年有人帶了一匹馬來。','我｜……一匹馬？','艾琳｜他說，信上沒寫不能帶。'],register)}
+ if(id==='desk'||id==='elin'){markQuest('pin');return s.done?say(['報到處的燈還亮著，名冊上已經整齊簽滿了今晚所有新生的名字。艾琳也回城堡暖身子去了。']):s.badge?(!it.birdStamp&&id==='elin'?say(['艾琳｜對了，差點忘了蓋上這屆的紀念印貼。','艾琳在你的手冊角輕輕壓下一隻金色小鳥。「祝你和 Bes 在學院過得開心！」'],()=>{reward('birdStamp','金鳥印章貼','艾琳在新生手冊角蓋下的小印貼，祝福你和 Bes 住得開心。',1);resume()}):say(['艾琳｜'+s.name+'，你和 Bes 都登記好了。沿著右邊石階上去就到。'])):say(['綁高馬尾的女學生正忙著核對名冊。她的綠袍上別著一隻金色的小鳥。','艾琳｜別緊張。我叫艾琳，四年級。今天輪到我來接新生。','我｜如果我忘了事先登記寵物，會怎麼樣？','艾琳｜你帶了什麼？','我｜一隻貓。','艾琳低頭一看，臉都笑開了。','艾琳｜好可愛！現在補登記就好。去年有人帶了一匹馬來。','我｜……一匹馬？','艾琳｜他說，信上沒寫不能帶。'],register,null,'elin')}
  if(id==='stairs'){if(!s.badge)return say(['艾琳｜同學！先過來把名字簽在登記簿上。'])
  return passage(2,()=>say(['路燈一盞接一盞亮起來。玻璃罩裡沒有蠟燭，只有一顆小水晶。','伊諾在左邊那盞燈下停住了腳步。']))}
  if(id==='back'){if(n===2)place(1,505,179);else place(2,320,195);resume();return}
@@ -16117,7 +16255,8 @@ function interact(id){
  if(id==='leaf'){markQuest('twig');if(it.twig)return say(['留一小枝就夠用了，其他的還是留給小鳥吧。'])
  s.leaf=true;reward('twig','帶葉的細枝','在庭院撿到的第一份材料。也許能用來撥東西。',1,'觀察');return say(['石階邊躺著一根被風吹下來的細枝，葉子還是翠綠的。你拍拍上面的泥，順手收進口袋——說不定等一下會派上用場！'])}
  if(id==='gate'){
- let enter=()=>passage(3,()=>say(['推開大門，裡頭傳來餐具輕碰的聲音，烤麵包的奶油香味一下子撲了過來。','這大廳比你想像中還大好多！星辰儀底下的紅毯一直延伸過去——奇怪的是，正中央那座白石噴泉卻乾得一滴水也沒有。','短髮女孩｜欸，這邊！你們也是今天剛到的新生嗎？我旁邊剛好還有兩個位子！']))
+ let openHall=()=>passage(3,()=>say(['推開大門，裡頭傳來餐具輕碰的聲音，烤麵包的奶油香味一下子撲了過來。','這大廳比你想像中還大好多！星辰儀底下的紅毯一直延伸過去——奇怪的是，正中央那座白石噴泉卻乾得一滴水也沒有。','短髮女孩｜欸，這邊！你們也是今天剛到的新生嗎？我旁邊剛好還有兩個位子！']))
+ const enter=()=>carryingCase()?say(['門邊的學長蹲下來，翻過旅行袋上的姓名牌。','值班學長｜'+s.name+'，這袋我幫你送去宿舍。','我｜它一直跟著我，肯跟你走嗎？','學長輕輕拉了一下提把。旅行袋在你身邊蹭了蹭，這才慢慢飄過去。'],openHall,null,'gate'):openHall()
  if(s.lia)return passage(3,resume)
  if(s.hold)return say(['Bes 已經睡著了，短短的前腳垂在你的手臂外。','伊諾｜我好餓。','你的肚子先替你回答了。伊諾很識相地沒多說什麼。'],enter)
  return choose('最後幾階','Bes 站在下面幾階，看看眼前的石階，又抬頭看你。',[['坐下來等牠',()=>{s.mem.push('我們一起坐在最後一段石階上。');say(['你拍拍旁邊的位置。Bes 先伸出兩隻前腳，再用後腳一蹬，終於爬完最後一階。'],enter)}],['抱牠進門',()=>{s.hold=true;s.mem.push('進城堡時，Bes 在我懷裡睡著了。');enter()},true]])}
@@ -16125,7 +16264,7 @@ function interact(id){
   if(!it.pressedLeaf)return say(['莉亞｜你看這本《常見魔法植物及其照護方式》裡面夾的葉子。','莉亞｜我家陽台每年秋天都會長，邊緣銀銀的。這片分你當書籤。'],()=>{reward('pressedLeaf','書頁壓花','夾在書裡的一片銀邊小葉，莉亞說家裡陽台每年秋天都會長。',1);resume()})
   return say([s.nightSeen?'莉亞｜照片收好了嗎？明天早餐前見。':s.done?'莉亞｜照片我多洗了幾張。你那張可要留好。':'莉亞｜校長還在開會。你去轉轉吧，坐回長桌我們再一起吃。'])
  }
- return say(['女孩把書包從椅子上挪開，書籤從一本厚書裡滑了出來。','莉亞｜我叫莉亞。我搭前一班船，想早點去看宿舍，誰知道得等晚餐結束才開門。','伊諾｜《常見魔法植物及其照護方式》……這是課本嗎？','莉亞｜不是啊，我自己帶來的。','伊諾默默縮了回去。','我｜我叫'+s.name+'。這隻是 Bes。','莉亞｜牠跟我家以前的布丁好像。布丁也是這樣胖胖的。','我｜Bes 沒有很胖啊。','莉亞｜嗯……可能是毛比較澎。','莉亞｜校長開完會才開飯。先去逛逛吧，我幫你留位子。'],()=>{s.lia=true;reward('seat','手寫座位卡','莉亞在我的名字旁邊畫了隻貓。',1);resume()})}
+ return say(['女孩把書包從椅子上挪開，書籤從一本厚書裡滑了出來。','莉亞｜我叫莉亞。我搭前一班船，想早點去看宿舍，誰知道得等晚餐結束才開門。','伊諾｜《常見魔法植物及其照護方式》……這是課本嗎？','莉亞｜不是啊，我自己帶來的。','伊諾默默縮了回去。','我｜我叫'+s.name+'。這隻是 Bes。','莉亞｜牠跟我家以前的布丁好像。布丁也是這樣胖胖的。','我｜Bes 沒有很胖啊。','莉亞｜嗯……可能是毛比較澎。','莉亞｜校長開完會才開飯。先去逛逛吧，我幫你留位子。'],()=>{s.lia=true;reward('seat','手寫座位卡','莉亞在我的名字旁邊畫了隻貓。',1);resume()},null,'lia')}
  if(id==='guests'){
   if(!it.creamDrop)return say(['高年級生｜剛才悄悄數了，校長平均每三分鐘會說一次「記得早睡」。','高年級生｜這個給你——我們去年撐過開學致詞全靠這顆薄荷奶糖。'],()=>{reward('creamDrop','薄荷奶糖','上一屆開學時偷藏在口袋裡撐過演講的提神糖果。',1);resume()})
   return say([s.done?'高年級生｜剛才那一下，連塔上的鐘都停了。':'高年級生｜校長通常講多久？去年我吃到麵包時，奶油都融光了。'])
@@ -16171,7 +16310,8 @@ function mini(title,desc,h,actions){
    $('askMore').textContent=i===3?'再聽一次':'再問'+guide[0]
   }
  }
- const v=$('mini');function pt(e){let b=v.getBoundingClientRect();return {x:(e.clientX-b.left)*420/b.width,y:(e.clientY-b.top)*h/b.height}}
+ const v=$('mini');if(save.n===1||save.n===3)v.closest('.panel')?.classList.add('welcomeMini')
+ function pt(e){let b=v.getBoundingClientRect();return {x:(e.clientX-b.left)*420/b.width,y:(e.clientY-b.top)*h/b.height}}
  function draw(fn){c=v.getContext('2d');box(0,0,420,h,'#263c52');fn();c=ctx}
  return {v,pt,draw}
 }
@@ -16179,10 +16319,18 @@ function balance(){
  if(save.items.cookie)return resume()
  let slots=[-3,-2,1],mass=[3,2,1],marks=['盔甲','衣箱','點心'],chosen=-1,tries=0,ghost=null,start=0
  const H=162
- let {v,pt,draw}=mini('沉得要命的行李箱','把三件行李挪到木板的七個刻度上。車把放手後，兩邊都要穩穩平衡。<br><small>拖曳箱子，或先點一件行李再點位置。每顆星星代表一份重量。</small>',H,[['稍後再來',resume],['重放',()=>{slots=[-3,-2,1];chosen=-1;ghost=null;render()}],['放手試試',test,true]])
- function torque(){return slots.reduce((sum,val,i)=>sum+val*mass[i],0)}
+ let {v,pt,draw}=mini('沉得要命的行李箱','把三件行李挪到木板的七個刻度上。車把放手後，兩邊都要穩穩平衡。<br><small>拖曳箱子，或先點一件行李再點位置。每顆星星代表一份重量。</small>',H,[['稍後再來',resume],['重放',()=>{slots=[-3,-2,1];cancel()}],['放手試試',test,true]])
+ // Preview and release share the same swap, including occupied positions.
+ function arrangement(i){
+  const next=slots.slice(),other=slots.indexOf(i)
+  if(other!==-1)next[other]=slots[chosen]
+  next[chosen]=i
+  return next
+ }
+ function torque(layout=slots){return layout.reduce((sum,val,i)=>sum+val*mass[i],0)}
  function render(){draw(()=>{
-  let m=torque(),slope=Math.max(-3.6,Math.min(3.6,m*0.58));
+  const preview=ghost?arrangement(ix(ghost)):slots
+  let m=torque(preview),slope=Math.max(-3.6,Math.min(3.6,m*0.58));
   // 1. Local AI twilight harbor pier backdrop (with procedural fallback)
   if(imgs.mg_luggage&&imgs.mg_luggage.naturalWidth){
    c.imageSmoothingEnabled=false;c.drawImage(imgs.mg_luggage,0,0,420,H);
@@ -16280,13 +16428,17 @@ function balance(){
   // 5. Render crates sitting cleanly on the tilted beam
   for(let i=-3;i<=3;i++){
    let x=210+i*55,y=pivotY+i*slope-1;
-   let k=slots.indexOf(i);
+   let k=preview.indexOf(i);
    if(k===-1||(k===chosen&&ghost)){
     oval(x,y-4,8,2.5,'#8ad0f055');
     if(chosen>=0)oval(x,y-4,4,1.5,'#ffe69aaa');
    }else crate(k,x,y);
   }
-  if(ghost)crate(chosen,ghost.x,ghost.y+18,true);
+  if(ghost){
+   const i=ix(ghost),x=210+i*55
+   box(x-21,round(pivotY+i*slope)-2,42,4,m?'#ffce6f':'#83ffe0')
+   crate(chosen,x,Math.min(132,Math.max(59,ghost.y+8)),true)
+  }
   bayerGlow(22,44,24,'#ffd070',.14,2)
   bayerGlow(398,44,24,'#ffd070',.14,2)
   if(m===0){bayerGlow(210,16,32,'#8cf5ba',.18,2)}
@@ -16294,6 +16446,11 @@ function balance(){
   miniVignette(420,H,.24)
   drawMiniRim(0,0,420,H)
  });
+ if(ghost){
+  const m=torque(arrangement(ix(ghost)))
+  $('hint').textContent=m===0?'兩端一樣高了，現在可以放開。':m<0?'放在這裡，左邊會沉下去。':'放在這裡，右邊會沉下去。'
+  return
+ }
  $('hint').innerHTML=(torque()?torque()<0?'◀ 左端往下沉，試著把重箱往右或往中間挪。':'右端往下沉，試著把重箱往左或往中間挪。 ▶':'✦ 木板穩穩平了！按下「放手試試」吧。')+(tries>=2?'　<em>伊諾指指輪軸：「重的靠近中間，輕的可以放遠一點。」</em>':'')}
  function crate(i,x,y,isGhost=false){
   let w=i===0?48:i===1?46:42,h=24+mass[i]*7,hw=round(w/2);
@@ -16346,12 +16503,34 @@ function balance(){
   c.restore();
  }
  function ix(p){return Math.max(-3,Math.min(3,round((p.x-210)/55)))}
- function put(i){let other=slots.indexOf(i);if(other!==-1)slots[other]=slots[chosen];slots[chosen]=i;chosen=-1;ghost=null;tone(270,.2);render()}
- v.onpointerdown=e=>{let p=pt(e),i=ix(p);start=i;if(chosen!==-1){put(i);return}chosen=slots.indexOf(i);v.setPointerCapture(e.pointerId);render()}
- v.onpointermove=e=>{if(v.hasPointerCapture(e.pointerId)&&chosen>=0){ghost=pt(e);render()}}
- v.onpointerup=e=>{if(chosen>=0&&ix(pt(e))!==start)put(ix(pt(e)));else{ghost=null;render()}}
- v.onpointercancel=()=>{chosen=-1;ghost=null;render()}
- function test(){if(torque()){tries++;tone(110,.5);render();return}
+ let grip=null
+ function cancel(){grip=null;chosen=-1;ghost=null;render()}
+ function put(i){slots=arrangement(i);tone(torque()?270:545,.15);cancel()}
+ v.onpointerdown=e=>{
+  if(grip||e.button!==0)return
+  const p=pt(e);start=ix(p)
+  const picked=chosen!==-1
+  if(!picked)chosen=slots.indexOf(start)
+  if(chosen<0)return
+  grip={id:e.pointerId,p,picked}
+  v.setPointerCapture(e.pointerId);render()
+ }
+ v.onpointermove=e=>{
+  if(grip?.id!==e.pointerId)return
+  const p=pt(e)
+  if(!ghost&&Math.hypot(p.x-grip.p.x,p.y-grip.p.y)<5)return
+  ghost=p;render()
+ }
+ v.onpointerup=e=>{
+  if(grip?.id!==e.pointerId)return
+  const p=pt(e),place=grip.picked||ghost||ix(p)!==start
+  grip=null
+  if(p.x<0||p.x>420||p.y<0||p.y>H)return cancel()
+  if(place)put(ix(p))
+  else render()
+ }
+ v.onlostpointercapture=v.onpointercancel=e=>{if(grip?.id===e.pointerId)cancel()}
+ function test(){if(grip)return;if(torque()){tries++;tone(110,.5);render();return}
  save.mem.push('我替伊諾扶住了行李。他說那件盔甲還是寄回家好了。')
  reward('cookie','伊諾媽媽的奶油餅乾','邊邊有點焦，紙上沾了奶油。',2,'配重')
  say(['伊諾小心翼翼地放開手。車把晃了晃，停住了。','伊諾｜謝啦！這塊給你，我媽昨天晚上烤的。','我｜你自己不吃嗎？','他把另一邊的口袋翻開。裡頭還有七八塊餅乾。','伊諾｜她好像怕我在學校餓死。'])}
@@ -16361,7 +16540,7 @@ function fish(){
  let side=0,tool=0,pos=100,fishX=270
  let tools=[['伸手',42],['羽毛筆',85],['掃帚柄',155]]
  if(save.items.twig)tools.push(['帶葉細枝',113])
- let {v,pt,draw}=mini('噴泉底下的小木魚','移動到池邊合適的位置，伸手或用工具把木魚撥出來。<br><small>點池邊選站位，或拖曳金色圓點。虛線顯示你能伸到哪裡。</small>',148,[['先離開',resume],['繞到另一側',()=>{side=1-side;render()}],...tools.map(([t],i)=>[t,()=>{tool=i;render()}]),['試著撥出來',test,true]])
+ let {v,pt,draw}=mini('噴泉底下的小木魚','移動到池邊合適的位置，伸手或用工具把木魚撥出來。<br><small>點池邊選站位，或拖曳金點到另一邊池沿。木魚亮起就搆得到了。</small>',148,[['先離開',resume],['繞到另一側',()=>{side=1-side;render()}],...tools.map(([t],i)=>[t,()=>{tool=i;render()}]),['試著撥出來',test,true]])
  function render(){draw(()=>{
  c.imageSmoothingEnabled=false
  if(imgs.mg_fish&&imgs.mg_fish.naturalWidth){
@@ -16375,6 +16554,10 @@ function fish(){
   for(let i of [3,128])edge(0,i,420,15,'#9491a2')
  }
  let y=side?19:126,dy=48-y,r=Math.hypot(fishX-pos,dy)
+ const reach=pos>=245&&r<=tools[tool][1]
+ const end=Math.min(1,tools[tool][1]/r)
+ if(reach)halo(fishX,48,17,'#93ffe0')
+ else oval(pos+(fishX-pos)*end,y+dy*end,3,3,'#ffdc88')
  for(let i=0;i<=Math.min(r,tools[tool][1]);i+=4)box(pos+(fishX-pos)*i/r,y+dy*i/r,3,2,gold)
  let x=fishX
  bayerShadow(x,52,12,4,.36,2)
@@ -16390,8 +16573,24 @@ function fish(){
  $('hint').textContent='目前用'+tools[tool][0]+'。'+tip
  Array.from($('acts').children).forEach((b,i)=>b.classList.toggle('active',i===2+tool))}
  function aim(e){pos=Math.max(15,Math.min(405,round(pt(e).x)));render()}
- v.onpointerdown=e=>{v.setPointerCapture(e.pointerId);aim(e)}
- v.onpointermove=e=>{if(v.hasPointerCapture(e.pointerId))aim(e)}
+ let grip=null
+ v.onpointerdown=e=>{
+  if(grip||e.button!==0)return
+  grip={id:e.pointerId,pos,side}
+  v.setPointerCapture(e.pointerId);aim(e)
+ }
+ v.onpointermove=e=>{if(grip?.id===e.pointerId)aim(e)}
+ v.onpointerup=e=>{
+  if(grip?.id!==e.pointerId)return
+  const p=pt(e)
+  if(p.y<=27)side=1
+  if(p.y>=120)side=0
+  grip=null;aim(e)
+  if(pos>=245&&Math.hypot(pos-fishX,side?29:78)<=tools[tool][1])tone(528,.1,.019)
+ }
+ v.onlostpointercapture=v.onpointercancel=e=>{
+  if(grip?.id===e.pointerId){pos=grip.pos;side=grip.side;grip=null;render()}
+ }
  function test(){if(pos<245||Math.hypot(pos-fishX,side?29:78)>tools[tool][1]){tone(150,.2);render();return}
  save.mem.push('我繞到噴泉'+(side?'後':'前')+'側，用'+tools[tool][0]+'取回洛恩的小木魚。')
  reward('stone','帶著水紋的藍石','洛恩從家鄉的小溪帶來的。',2,'距離')
@@ -16415,20 +16614,60 @@ function divide(drink){
  let count=[0,0,0],who=['你','莉亞','伊諾'],left=()=>6-count.reduce((a,b)=>a+b,0)
  function show(){
  panel(drink?'一壺蘋果汁':'剛烤好的麵包', '<p>'+(drink?'壺裡有六小杯的量。莉亞和伊諾想跟你喝一樣多。':'一個餐包可以撕成六小塊。每個人至少留一塊，其餘由你決定。')+'</p><p id="portions" aria-live="polite"><em>還有 '+left()+' 份</em>　'+portion(left())+'</p><div id="food"></div><p id="tip" class="fine"></p>',[['先放下',meal],['重新分',()=>{count=[0,0,0];show()}],['遞給大家',finish,true]],meal)
- count.forEach((a,i)=>{let row=document.createElement('p');row.className='row spread';row.innerHTML='<b>'+who[i]+'　'+a+' 份</b><em>'+portion(a)+'</em>';let b=document.createElement('span')
- for(let n of [-1,1]){let t=btn(n>0?'＋':'−',()=>{
-  count[i]+=n
+ const rows=who.map((name,i)=>{
+  const row=document.createElement('p');row.className='row spread'
+  row.innerHTML='<b></b><em></em><span></span>'
+  for(const n of [-1,1]){
+   const b=btn(n>0?'＋':'−',()=>move(n>0?-1:i,n>0?i:-1))
+   b.setAttribute('aria-label',name+(n>0?'多一份':'少一份'))
+   row.lastChild.append(b)
+  }
+  $('food').append(row);return row
+ })
+ const hint=drink?'點杯子倒果汁，或從一杯拖到另一杯。':'點空盤分餐包，也可以把一份拖給另一個人。'
+ function refresh(){
   $('portions').innerHTML='<em>還有 '+left()+' 份</em>　'+portion(left())
-  row.querySelector('b').textContent=who[i]+'　'+count[i]+' 份'
-  row.querySelector('em').innerHTML=portion(count[i])
-  $('tip').textContent=''
-  document.querySelectorAll('#food .row').forEach((r,j)=>{
+  rows.forEach((r,i)=>{
+   r.querySelector('b').textContent=who[i]+'　'+count[i]+' 份'
+   r.querySelector('em').innerHTML=portion(count[i])
    const [minus,plus]=r.querySelectorAll('button')
-   minus.disabled=!count[j];plus.disabled=!left()
+   minus.disabled=!count[i];plus.disabled=!left()
+   if(document.activeElement===minus&&minus.disabled)plus.focus({preventScroll:true})
+   if(document.activeElement===plus&&plus.disabled)minus.focus({preventScroll:true})
   })
-  if(t.disabled)b.querySelector('button:enabled')?.focus({preventScroll:true})
- });t.setAttribute('aria-label',who[i]+(n>0?'多一份':'少一份'));t.disabled=n>0?!left():!a;b.append(t)}
- row.append(b);$('food').append(row)})}
+  $('tip').textContent=hint
+ }
+ function move(from,to){
+  if(from===to)return
+  if(from<0&&!left()){$('tip').textContent='都分完了。拖一份給別人，或按減號收回。';return}
+  if(from>=0&&!count[from])return
+  if(from>=0)count[from]--
+  if(to>=0)count[to]++
+  tone(drink?380+45*(count[to]||0):240+25*(count[to]||0),.1,.03)
+  refresh()
+ }
+ let hand=null
+ const board=$('food')
+ const index=e=>rows.findIndex(r=>{const b=r.getBoundingClientRect();return e.clientY>=b.top&&e.clientY<=b.bottom&&e.clientX>=b.left&&e.clientX<=b.right})
+ function clear(){hand=null;rows.forEach(r=>r.classList.remove('receiver','giver'))}
+ board.onpointerdown=e=>{
+  if(hand||e.button!==0||e.target.closest('button'))return
+  const i=index(e);if(i<0)return
+  hand={id:e.pointerId,i};board.setPointerCapture(e.pointerId);rows[i].classList.add('giver')
+ }
+ board.onpointermove=e=>{
+  if(e.pointerId!==hand?.id)return
+  const j=index(e)
+  rows.forEach((r,i)=>r.classList.toggle('receiver',i===j&&j!==hand.i))
+ }
+ board.onpointerup=e=>{
+  if(e.pointerId!==hand?.id)return
+  const i=hand.i,j=index(e);clear()
+  if(j>=0)move(i===j?-1:i,j)
+ }
+ board.onpointercancel=board.onlostpointercapture=e=>{if(e.pointerId===hand?.id)clear()}
+ refresh()
+ }
  function finish(){
  if(left()||count.includes(0)||drink&&count.some(a=>a!==2)){$('tip').innerText=left()?'還有一些，別浪費了。':count.includes(0)?'有人還沒分到。':'把多的那份移到少的那杯看看。';return}
  save.food[drink?'drink':'bread']=count
@@ -16459,7 +16698,7 @@ function drawPhoto3(canvas){
 let feast=null
 function setFeast(stage){
  if(!feast)feast={route:[{x:player.x,y:player.y},...path(player,{x:439,y:282},3),{x:439,y:282}],x:player.x,y:player.y,cx:cat.x,cy:cat.y,held:save.hold,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches}
- Object.assign(feast,{stage,start:performance.now(),next:null,cue:0,ring:null})
+ Object.assign(feast,{stage,start:performance.now(),next:null,cue:0,ring:null,signalAt:null,answerAt:null})
 }
 function cut(stage,duration,next){
  setFeast(stage)
@@ -16503,7 +16742,8 @@ function nightStart(){
  say(['地板震了一下。有人碰倒了杯子。你伸手去扶，手背上卻搭來一隻毛茸茸的爪子。','我｜我在這裡，Bes。','索蘭｜大家先坐好。老師會把備用的油燈拿過來。','莉亞｜伊諾？','沒人回答。你摸到桌邊，剛才伊諾坐的那張椅子空了。','桌子底下傳來很輕的兩聲。叮，叮。','莉亞｜你也聽到了嗎？我們敲敲杯子，讓他知道我們在哪裡。'],cupSignal)
 }
 function cupSignal(){
- modal('signal','<div class="signalText" aria-live="polite">拿起湯匙，敲敲杯沿。</div><button aria-label="敲杯沿">♬　敲杯沿</button>')
+ modal('signal','<div class="signalText" aria-live="polite">點一下亮著的杯沿，讓伊諾聽見。</div><button aria-label="敲杯沿" id="cupRim"></button>')
+ feast.signalAt=time
  let taps=0
  const tap=()=>{
   if(mode!=='signal')return
@@ -16515,7 +16755,7 @@ function cupSignal(){
  M.querySelector('button').onclick=tap;waitKey=tap
 }
 function answerBelow(){
- setFeast('night')
+ setFeast('night');feast.answerAt=time
  say(['伊諾｜先別敲了。你的杯子就在我耳朵旁邊。','莉亞｜你跑到桌子底下幹嘛？','伊諾｜我的叉子掉了。我剛彎下腰，燈就滅了。','你鬆了一口氣，忍不住笑了。伊諾卻沒笑。','伊諾｜你們能不能安靜一下？我剛才趴在地上，聽到地板下面有水在流。','這回你也聽見了。先是咕嚕一聲，接著水聲從腳底下經過，一路往噴泉的方向去了。','一點橘光從廚房那頭晃過來。柚婆一手提著油燈，一手端著一盤熱麵包。','柚婆｜誰的叉子？剛才差點把我絆倒了。'],()=>cut('lamps',3,afterLight))
 }
 function afterLight(){
