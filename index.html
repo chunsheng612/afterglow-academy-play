@@ -1289,13 +1289,20 @@ function pickIdleKey(prefix,dirKey){
 }
 // Gesture only on the speaking character. Keep the feet fixed and hinge the existing sleeve at the elbow.
 function ferryGesture(id){
- if(mode!=='talk'||!save||save.n>3||deckTalk?.who!==id||reduced18())return 0
+ if(mode!=='talk'||!save||reduced18())return 0
+ if(save.morning&&save.n<=4&&shot3&&['meet','share','trace','pool','breakfast','wake'].includes(shot3.scene)){
+  const speaker={'伊諾':'ino','莉亞':'lia','我':'me'}[shot3.name]
+  const elapsed=time-shot3.beat/1000
+  return id===speaker&&elapsed>0&&elapsed<1.38?elapsed:0
+ }
+ if(save.n>3||deckTalk?.who!==id)return 0
  const t=time-deckTalk.beat
  return t<1.38?t:0
 }
 function ferrySpeaker(img,id,t,breath){
  const u=Math.max(0,t-.19)
- const wave=deckTalk.wave&&(id==='ino'||id==='sail')?smoothStep(u/.32)*(1-smoothStep((u-.76)/.37)):0
+ const greet=save?.morning&&id==='ino'&&shot3?.scene==='share'&&shot3.line===1
+ const wave=(greet||deckTalk?.wave&&(id==='ino'||id==='sail'))?smoothStep(u/.32)*(1-smoothStep((u-.76)/.37)):0
  c.save()
  c.rotate((id==='ino'?1:-1)*.052*Math.sin(PI*t/1.38)*Math.sin(t*6))
  if(!wave)drawGroundedSprite(img,0,60,breath)
@@ -2577,7 +2584,7 @@ function wakeUp(){
  const finish=()=>{
   if(!voyage?.dawn)return
   voyage=null
-  say(['九月二日，早上六點十分。你在東塔宿舍醒來，半邊臉曬得暖烘烘的，腳趾頭卻冷得要命。','你坐起來一看。整條被子都滑到了床尾，Bes 裹在裡頭，只露出一隻耳朵。','我｜昨晚明明說好，一人一半。','Bes｜喵。','你翻開床頭的手冊，昨晚的合照滑到膝蓋上。背面是莉亞畫的三扇窗。','我｜糟了，約好早餐前在大廳碰面。Bes，快起來。','牠把另一隻耳朵也收了進去。你只好掀開被角，等牠慢吞吞地爬下床。'],()=>{resume();toast('點右上角的主線目標就能帶路，也可以打開「線索」看剛才的對話。')})
+  say(['九月二日，早上六點十分。你在東塔宿舍醒來，半邊臉曬得暖烘烘的，腳趾頭卻冷得要命。','你坐起來一看。整條被子都滑到了床尾，Bes 裹在裡頭，只露出一隻耳朵。','我｜昨晚明明說好，一人一半。','Bes｜喵。','你翻開床頭的手冊，昨晚的合照滑到膝蓋上。背面是莉亞畫的三扇窗。','我｜糟了，約好早餐前在大廳碰面。Bes，快起來。','牠把另一隻耳朵也收了進去。你只好掀開被角，等牠慢吞吞地爬下床。'],()=>{resume();toast('點右上角的主線目標就能帶路，也可以打開「線索」看剛才的對話。')},'wake')
  }
  modal('voyage','<div class="chapter" style="left:auto;right:5%"><small>第三章　·　九月二日　06:10</small><h2>東塔的早晨</h2></div><button>略過動畫 ›</button>',finish)
  waitKey=finish;M.querySelector('button').onclick=finish
@@ -2586,7 +2593,8 @@ function wakeUp(){
 function showDawn(t){
  env(4)
  const f=smoothStep((t-1.15)/2.3),jump=smoothStep((t-1.72)/.88)
- person('me',244,241,1,0,false,1,null,'SE',false,t<1.7?'floorSit':null)
+ const rise=smoothStep((t-1.28)/.52)
+ person('me',226+18*rise,218+23*rise,1,rise>0&&rise<1?t*13:0,false,1,null,'SE',false,rise<.3?'floorSit':null)
  kitty(207+5*jump,188+55*jump-14*Math.sin(jump*Math.PI),jump===1?-1:1,jump>0&&jump<1?jump*10:0,t<1.55,1,jump===1?'NW':'SE')
  copyStage(passageFrame)
  frameCamera(passageFrame,239+81*f,205-25*f,1.85-.85*f)
@@ -2666,7 +2674,16 @@ function dawnInteract(id){
 }
 function alignStars(){
  let dx=63,dy=26,drag
- const view=detailView3('窗框裡的星星',320,101,'拖動金色描圖，對齊三扇淺藍色窗框',paint)
+ const view=detailView3('窗框裡的星星',320,101,'拖金色描圖，或點一下要放的位置。',paint)
+ const tolerance=()=>drag?.touch?13:9
+ const aligned=()=>Math.hypot(dx,dy)<=tolerance()
+ const direction=()=>Math.abs(dx)>=Math.abs(dy)?dx>0?'左':'右':dy>0?'上':'下'
+ function feedback(){
+  const ready=aligned()
+  if(ready&&!drag.ready)tone(620,.1,.023)
+  drag.ready=ready
+  view.hint=ready?'窗框對上了，可以放手。':'描圖再往'+direction()+'移一點。'
+ }
  function frames(x,y,col){
   c.strokeStyle=col;c.lineWidth=1.6
   for(let i of [-1,0,1]){
@@ -2686,7 +2703,7 @@ function alignStars(){
    box(0,0,420,158,'#101d35a6')
    bayerShaft(210,0,86,184,158,196,'#ffd88c',.13,3)
    softPool(210,64,126,68,'#9ee4ff',.11)
-   const locked=Math.hypot(dx,dy)<7
+   const locked=aligned()
    if(locked){
     bayerGlow(210,69,48,'#ffe38a',.26,2)
     softPool(210,69,86,42,'#ffe496',.22)
@@ -2710,11 +2727,19 @@ function alignStars(){
    c.restore()
    frames(210+dx,78+dy,locked?'#fff2b2':gold)
    if(locked){star(210,69,9,'#fff5c4');star(210,69,5,gold)}
+   if(drag){
+    const x=210+dx,y=78+dy
+    if(!locked){
+     const len=Math.hypot(dx,dy)
+     guidePath(x,y,x-dx/len*26,y-dy/len*26,'#fff2b2',8)
+    }
+    oval(x,y,3,3,locked?'#8affbc':ivory)
+   }
    miniScanShade(420,158,.045)
    miniVignette(420,158,.28)
  }
  function check(){
-  if(Math.hypot(dx,dy)>=8){view.hint='伊諾：「紙再往'+(Math.abs(dx)>Math.abs(dy)?dx>0?'左':'右':dy>0?'上':'下')+'一點。」';tone(220);return}
+  if(!aligned()){view.hint='伊諾｜紙再往'+direction()+'移一點。';tone(220,.13,.017);return}
   dx=dy=0
   complete3(view,()=>{
   const d=save.morning;d.aligned=true
@@ -2723,31 +2748,46 @@ function alignStars(){
   say(['兩組窗框疊成一組。昨晚紙上的小星星，剛好蓋住今早那顆。','伊諾｜它真的一整晚都沒動！','莉亞｜那你昨晚睡在哪兒？','伊諾｜宿舍啊。','莉亞｜昨晚拍照你站在這條線上，現在也站在這裡。那你在這裡站了一夜？','伊諾｜好啦。我們只知道昨晚跟現在，它都在第二格。','背後傳來一聲「滴答」。','我｜昨天池底只有一小灘水，現在都快淹到第一道刻痕了。'],resume,'trace')
   },'對上了。兩顆星都在第二格。')
  }
- view.down=p=>{drag={...p,dx,dy,touch:p.touch}}
- view.cancel=()=>{if(drag){dx=drag.dx;dy=drag.dy;drag=null}}
+ view.down=p=>{drag={...p,dx,dy};feedback()}
+ view.cancel=()=>{
+  if(!drag)return
+  dx=drag.dx;dy=drag.dy;drag=null
+  view.hint='描圖回到原位。再拖一次，或點一下要放的位置。'
+ }
  view.move=p=>{
-  dx=Math.max(-79,Math.min(79,drag.dx+p.x-drag.x))
-  dy=Math.max(-53,Math.min(53,drag.dy+p.y-drag.y))
+  const tap=Math.hypot(p.x-drag.x,p.y-drag.y)<(drag.touch?6:3)
+  dx=Math.max(-79,Math.min(79,tap?drag.dx:drag.dx+p.x-drag.x))
+  dy=Math.max(-47,Math.min(47,tap?drag.dy:drag.dy+p.y-drag.y))
+  feedback()
  }
  view.up=p=>{
-  if(Math.hypot(p.x-drag.x,p.y-drag.y)<(drag.touch?6:3)){drag={x:210,y:78,dx:0,dy:0}}
-  view.move(p);check()
+  if(p.x<0||p.x>420||p.y<0||p.y>159)return view.cancel()
+  if(Math.hypot(p.x-drag.x,p.y-drag.y)<(drag.touch?6:3)){
+   dx=p.x-210;dy=p.y-78
+   dx=Math.max(-79,Math.min(79,dx));dy=Math.max(-47,Math.min(47,dy))
+  }else view.move(p)
+  check()
+  drag=null
  }
 }
 function findSeep(){
  const d=save.morning
  const view=detailView3('哪裡在冒水？',320,203,'點石縫旁的水面放葉子，看看它往哪裡漂',paint)
- let leaves=[],found=false
+ let leaves=[],found=false,held=null
  function inspect(){
   d.wet=true;save.mem.push('葉子被左側石縫的水流推開。上方的噴口是乾的。');persist()
   say(['你把手掌貼在池壁上。指縫裡立刻鑽進一股涼水。','伊諾｜水是從側面進來的！這裡有一塊銅蓋。','銅蓋下面有三個小扳柄，分別刻著月牙、麥穗和樹葉。',d.plan?'莉亞｜跟剛才那張水路圖一樣。回來試試扳柄吧。':'莉亞｜等一下，先別扳。我在左邊那張公告板上看過這幾個記號。'],resume,'pool')
  }
- view.down=p=>{
+ view.down=p=>{held=p}
+ view.move=p=>{held=p}
+ view.cancel=()=>{held=null;view.hint='葉子還在手上。試著放到另一處水面。'}
+ view.up=p=>{
+  held=null
   if(found&&p.x<55&&Math.abs(p.y-79)<34)return inspect()
   if(p.x<25||p.x>391||p.y<22||p.y>136){view.hint=found?'摸一下發亮的石縫。':'伊諾｜點水面就好，我會把葉子放下去。';return}
   const strong=p.x<110&&Math.abs(p.y-79)<33
   leaves.push({...p,strong,t:performance.now()});if(leaves.length>8)leaves.shift()
-  tone(strong?620:390,.2,.02);if(!found)view.hint=strong?'伊諾｜你看，它動了！':'葉片只晃了晃。再換個地方試試。'
+  tone(strong?620:390,.2,.02);if(!found)view.hint=strong?'伊諾｜你看，它動了！':'葉子只在原地打轉。換靠近池壁的水面試試。'
  }
  function paint(now){
 
@@ -2791,6 +2831,7 @@ function findSeep(){
     const y=l.y+Math.sin(now*.0035+l.x)*2.2
     if(!found&&l.strong&&a>.44){found=true;view.hint='伊諾｜漂到中間了！摸一下左邊發亮的石縫。'}
     if(l.strong&&a>.05&&a<.95){
+     guidePath(l.x,l.y-9,x,l.y-9,'#b4f6ffb5',14)
      c.save();c.globalAlpha=(1-a)*.5;c.strokeStyle='#c5f7ff';c.lineWidth=1
      c.beginPath();c.moveTo(x-4,y);c.lineTo(x-18,y-7);c.moveTo(x-4,y);c.lineTo(x-18,y+7);c.stroke();c.restore()
     }
@@ -2803,6 +2844,9 @@ function findSeep(){
    }
    miniScanShade(420,157,.05)
    miniVignette(420,157,.28)
+   if(held&&held.x>=25&&held.x<=391&&held.y>=22&&held.y<=136){
+    oval(held.x,held.y,9,4,'#ffcf65');box(held.x-7,held.y,14,1,'#825327')
+   }
    if(found){bayerGlow(18,79,27,'#83ecff',.55,2);star(18,79,7+Math.sin(t*4),ivory)}
  }
 }
@@ -2814,14 +2858,15 @@ function waterPlan(){
 function testPipes(){
  const d=save.morning
  const open=[true,true,true],turns=[-1,-1,-1]
+ let last=-1
  const view=detailView3('池邊的分水盤',320,203,'點把手關一路，看水流，再點一次開回去',paint)
  view.down=p=>{
   const i=Math.floor(p.x/140)
-  if(i>=0&&i<3&&Math.hypot(p.x-70-140*i,p.y-55)<34)flip(i)
+  if(i>=0&&i<3&&Math.abs(p.x-70-140*i)<43&&p.y>=19&&p.y<=91)flip(i)
   else view.hint='莉亞｜轉圓形的銅把手，底下那道水才會變。'
  }
  function flip(i){
-  open[i]=!open[i];tone(open[i]?420:255,.23)
+  last=i;open[i]=!open[i];tone(open[i]?420:255,.23)
   const closed=open.filter(v=>!v).length
   turns[i]=performance.now()
   if(closed>1)view.isolated=false
@@ -2875,6 +2920,7 @@ function testPipes(){
      at(x,55,()=>{c.rotate(angle);edge(-16,-4,32,8,'#9d6a2d');box(-14,-2,28,3,gold);box(-12,-2,24,1,'#fff0b5')})
      oval(x,55,4,4,ink);oval(x,55,2.5,2.5,gold)
     }
+    if(i===last)halo(x,55,29,on?'#8caed4':'#ffd494')
     // Header plaque badge
     edge(x-53,3,106,16,on?'#182d46':'#3d1e20')
     box(x-52,4,104,1,on?'#74d8ef88':'#e2856488')
@@ -2900,6 +2946,8 @@ function testPipes(){
    }else{
     oval(210,146,20,3,'#3e7e98')
    }
+   edge(280,126,99,21,'#122239')
+   text15(open[0]?'石縫有水':'石縫停流',329,141,open[0]?'#a9f5ff':'#ffdbad',12)
    miniScanShade(420,159,.05)
    miniVignette(420,159,.28)
  }
@@ -3040,6 +3088,7 @@ function paintStory3(now){
  if(['tower','scope5'].includes(shot3.scene))return towerStory(now,shot3)
  if(shot3.scene==='west'||shot3.scene==='bench')return westStory(now,shot3)
  const {scene:s,born,line,beat,name}=shot3
+ if(s==='wake')return wakeConversation(now,shot3)
  const still=reduced18(),t=still?5:(now-born)/1000,b=still?2:(now-beat)/1000
  const tableShot=['meet','share','breakfast'].includes(s),splash=s==='splash'
  const x=tableShot?476:320,y=tableShot?245:232
@@ -3047,13 +3096,18 @@ function paintStory3(now){
  const kick=splash&&line===3?Math.sin(PI*smoothStep((b-.22)/.58)):0
  env(3)
  art('pool',320,tableShot?223:210)
- const nod=who=>name===who?Math.sin(PI*smoothStep(b/.48))*3:0
- person('lia',x-51,y-nod('莉亞'),1)
- person('ino',x+57+12*kick,y-nod('伊諾')-8*kick,-1)
+ const handoff=s==='share'&&line>=4||s==='trace'&&line>=2
+ const lean=handoff?smoothStep(b/.32)*3:0
+ person('lia',x-51+lean,y,1)
+ const arrival=s==='meet'?1-entrance:0
+ person('ino',x+57+12*kick+18*arrival,y-8*kick,-1,arrival>.01?t*9:0)
  person('me',x-(tableShot?20:0)-19*(1-entrance),y+(tableShot?-3:4),1,step>.02?t*5:0,false,1,null,'SE',!!save.hold,splash&&line===3&&b>.4?'cast':null)
  if(!save.hold)kitty(x-(tableShot?78:25)-20*(1-entrance),y+12-6*step,1,step>.02?t*5:0,t>1.3,1,'SE')
  if(tableShot){
   table(x+4,y+40,150,'banquet')
+  if(s==='share'&&line>=4){
+   at(x-9,y+19,()=>{c.rotate(-.08);edge(-13,-5,26,11,'#f1d6a2');box(-10,-3,20,6,'#55758f')})
+  }
   if(s==='breakfast'){
    edge(x+19,y+11,26,13,'#f7db9e')
    for(let i=0;i<3;i++)box(x+23,y+14+i*3,15,1,'#90603b')
@@ -3072,13 +3126,39 @@ function paintStory3(now){
   }
  }
  const pan=shot3.from+(shot3.pan-shot3.from)*smoothStep(b/.52)
- push3(x+pan,y+8,tableShot?2.05:2.35,entrance)
+ const close=handoff?.14:0
+ push3(x+pan,y+12,(tableShot?2.17:2.44)+close,entrance)
  if(s==='share'&&line===4||s==='trace'&&line===2&&name===''){
   const q=smoothStep(b/.65)
   shot3.photo??=print3()
-  at15(320,239-53*q,.46+.48*q,()=>{
+  at15(320,224-39*q,.41+.33*q,()=>{
    c.rotate(-.06);edge(-155,-61,310,122,'#faeac8')
    c.drawImage(shot3.photo,-150,-55)
+  })
+ }
+}
+
+function wakeConversation(now,shot){
+ env(4)
+ const still=reduced18(),u=still?1:smoothStep((now-shot.beat)/620)
+ person('me',244,241,1,0,false,1,null,'NW')
+ const down=shot.line===7?u:0
+ kitty(211,189+54*down-9*Math.sin(PI*down),1,down>0&&down<1?u*12:0,shot.line<4,1,'SE')
+ push3(232,239,1.93,still?1:smoothStep((now-shot.born)/560))
+ if(shot.line===5||shot.line===6){
+  shot.photo??=print3()
+  at15(330,224-43*u,.38+.32*u,()=>{
+   c.rotate(-.06);edge(-155,-61,310,122,'#faeac8')
+   c.drawImage(shot.photo,-150,-55)
+   if(shot.line===6){
+    edge(-150,-55,300,111,'#fff0cb')
+    for(let x of [-72,0,72]){
+     edge(x-25,-40,50,66,'#9e7553')
+     edge(x-23,-38,46,62,'#e1c294')
+     for(let y of [-19,1,20])box(x-23,y,46,1,'#8e7257')
+    }
+    star(0,-9,6,'#b45332');text15('早餐前，長桌見。',0,44,'#754d37',13)
+   }
   })
  }
 }
