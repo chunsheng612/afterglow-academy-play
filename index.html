@@ -1300,6 +1300,11 @@ function ferryGesture(id){
   const elapsed=time-shot3.beat/1000
   return id===speaker&&elapsed>0&&elapsed<1.38?elapsed:0
  }
+ if(save.n===7&&shot3&&['tower','towerArrival'].includes(shot3.scene)){
+  const speaker={'伊諾':'ino','莉亞':'lia','阿榆':'mender','守鐘人':'mender','我':'me'}[shot3.name]
+  const elapsed=time-shot3.beat/1000
+  return id===speaker&&elapsed>0&&elapsed<1.38?elapsed:0
+ }
  if(save.n>3||deckTalk?.who!==id)return 0
  const t=time-deckTalk.beat
  return t<1.38?t:0
@@ -3005,7 +3010,7 @@ function press3(e){
  p.touch=e.pointerType==='touch'
  if(v.next||v.pointer!=null||(!v.still&&performance.now()-v.start<500))return
  if(p.y<0){
-  if(p.x<68)return resume()
+  if(p.x<68)return abort ? abort() : resume()
   if(p.x>340&&v.help)v.hint=v.help[0]+'｜'+v.help[1+(v.asked++%3)]
   return
  }
@@ -3090,7 +3095,7 @@ function paintStory3(now){
  if(save.n===10&&shot3.scene.endsWith('8'))return warehouseStory8(now,shot3)
  if(save.n===9&&shot3.scene.endsWith('7'))return pierStory7(now,shot3)
  if(['class6','letter6','demo6'].includes(shot3.scene))return lessonStory6(now,shot3)
- if(['tower','scope5'].includes(shot3.scene))return towerStory(now,shot3)
+ if(['tower','towerArrival','towerBird','scope5'].includes(shot3.scene))return towerStory(now,shot3)
  if(shot3.scene==='west'||shot3.scene==='bench')return westStory(now,shot3)
  const {scene:s,born,line,beat,name}=shot3
  if(s==='wake')return wakeConversation(now,shot3)
@@ -4460,9 +4465,9 @@ function towerBackground(){
  bayerGlow(460,72,56,'#ffca69',.14,2)
  for(let i=0;i<30;i++)box(410+i*37%112,25+(time*7+i*43)%187,1,1,'#fff9dc9c')
  softPool(460,72,65,69,'#ffca69',.13)
- const a=save.tower?.aligned?(time-spin5)*.27:0
+ const a=save.tower?.aligned?(reduced18()? .58:(time-spin5)*.27):0
  drive5(320,104,65,40,save.tower?.aligned?a:PI/2,save.tower?.aligned?a*.62:5*PI/4,save.tower?.aligned)
- if(save.deeds?.bird==='fixed')bird5(428,144,32,time,true)
+ if(save.deeds?.bird==='fixed'&&!(mode==='talk'&&shot3?.scene==='towerBird'))bird5(428,144,32,time,true)
  vignette()
 }
 function towerMovie(finale){
@@ -4471,7 +4476,7 @@ function towerMovie(finale){
   if(!voyage?.tower)return
   voyage=null
   if(finale)return towerEnding()
-  say(['離開長廊後，你們沿著大廳星辰儀後面的旋梯，一路爬到鐘樓。Bes 到了最後一階，乾脆趴在你鞋面上。','伊諾｜別看我。剛才最後那把大劍落下來的時候，我的腿都軟了。唉，我現在也想被人抱。','莉亞把昨晚的合照攤開。「昨晚拍照的時候，還有今天早上，這顆星都在同一格窗框裡。」','我｜如果它剛好轉了一圈呢？','有人從鐘面後面探出頭來。「好問題。你們來幫我拼幾張紙吧。」'],resume,'tower')
+  say(['你們沿著大廳星辰儀後面的旋梯爬上鐘樓。到了最後一階，Bes 往你鞋上一坐。','伊諾｜等一下，我的手剛才還在抖。',save.west.choice==='ino'?'我｜你在芮姨面前說出來了。剛才也喊了我的名字。':'我｜剛才你擋在我前面。我們在這裡喘口氣吧。','你把芮姨蓋過章的水路圖攤開。上面記著配重撞到底座的時間。','莉亞把昨晚的合照放在旁邊。「巨響後它有沒有停？昨晚跟今早，星星都在同一格。」','我｜如果它剛好轉了一圈呢？','有人從鐘面後探出頭來。「我有一卷紙，或許能告訴你們。」'],resume,'towerArrival')
  }
  modal('voyage','<div class="chapter" style="'+(finale?'left:4%;right:auto':'left:auto;right:4%')+'"><small>'+(finale?'開學日記　·　尾聲':'第五章　·　九月二日　08:00')+'</small><h2>給摸黑回家的人</h2></div><button>略過動畫 ›</button>',finish)
  voyage={tower:true,finale,start:performance.now(),after:finish,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches}
@@ -4609,7 +4614,12 @@ function mendStrip(){
    miniScanShade(420,153,.045)
    miniVignette(420,153,.26)
    if(drag?.moving){
-    const x=drag.x,y=drag.y
+    const x=drag.x,y=drag.y,target=slot(drag)
+    if(target>=0&&target!==drag.i){
+     const left=13+99*target
+     c.save();c.strokeStyle='#fff4ba';c.lineWidth=2
+     c.strokeRect(left,9,97,131);c.restore()
+    }
     edge(x-36,y-20,72,40,'#ffedc3');westText(marks[order[drag.i]],x,y+4,ink)
    }
    if(view.next){
@@ -4621,11 +4631,14 @@ function mendStrip(){
  const slot=p=>p.x>=12&&p.x<408&&p.y>4&&p.y<147?Math.floor((p.x-12)/99):-1
  view.down=p=>{const i=slot(p);if(i>=0)drag={i,...p,start:p}}
  view.move=p=>{if(drag)Object.assign(drag,p,{moving:Math.hypot(p.x-drag.start.x,p.y-drag.start.y)>5})}
- view.cancel=()=>drag=null
+ view.cancel=()=>{
+  drag=null;selected=-1
+  view.hint='紙片留在原位。拖到另一張紙上再放手。'
+ }
  view.up=p=>{
   if(!drag)return
   const i=slot(p),j=drag.i;drag=null
-  if(i<0)return
+  if(i<0)return view.cancel()
   const a=i!==j?j:selected
   if(a<0){selected=i;view.hint='再點另一張紙，兩張就能交換。';return}
   ;[order[i],order[a]]=[order[a],order[i]]
@@ -4644,63 +4657,93 @@ function mendStrip(){
  }
 }
 function turnRings(){
- let outer=2,inner=5,grab=null,changed=-500,da=0,db=0,cue=0
+ let outer=2,inner=5,grab=null,changed=-500,fromOuter=2,fromInner=5,cue=0
  const view=detailView3('鐘面上的兩顆星',320,105,'沿金環拖動金星，或點金環上的白線位置。',paint)
  view.help=['莉亞','金色外環會帶著藍環一起動。','先把金星送到正上方，再碰藍色那圈。','點各自圓環最上方的小圓點，就能對齊。']
  function paint(now){
   c.drawImage(imgs.mg_belfry_rings,0,0,420,159)
   box(0,0,420,159,'#06102da0')
   const dt=view.next?(now-view.done)/1000:0
-  const lag=view.still?0:1-smoothStep((now-changed)/360)
-  const a=(outer-da*lag)*PI/4,b=(inner-db*lag)*PI/4
-  const advance=dt>1.35?.27*(dt-1.35)*smoothStep((dt-1.35)/.8):0
+  const [goldTurn,blueTurn]=shown(now)
+  const a=goldTurn*PI/4,b=blueTurn*PI/4
+  const elapsed=Math.max(0,dt-1.35)
+  const advance=view.still?0:.33*elapsed*smoothStep(elapsed/.7)
   drive5(210,79,65,39,a+advance,b+advance*.62,dt>1.35)
   box(209,1,2,53,'#fffde6bb')
   if(dt>0){
    const lift=smoothStep((dt-.55)/.8)
    gear19(85,88,.72,-advance*3)
+   gear19(119,111,.42,advance*5)
+   streak(85,83,210,83,'#c39057',1)
    edge(80,39,10,25,'#8a6049');oval(85,60-19*lift,8,8,ink);oval(85,60-19*lift,6,6,'#d2edfa')
    westText(lift===1?'煞車已鬆開':'煞車',85,135,ivory,11)
    if(dt>1.35){
-    view.hint='齒輪開始轉了。看金星怎麼越過白線。'
-    if(dt>cue){tone(226+(cue%2)*40,.09,.018);cue=dt+.47}
+    view.hint=elapsed<.7?'齒輪重新咬合，內外環開始轉動。':'金星越過白線。鐘樓和大廳的星辰儀又一起轉了。'
+    if(dt>cue){tone(226+(elapsed<.7?0:80),.09,.018);cue=dt+.47}
    }
   }else{
    westText('金色外環',68,68,gold,15);westText('帶著兩環轉',68,91,ivory,11)
   }
   westText('藍色內環',350,68,'#90eafa',15);westText('只轉裡面',350,91,ivory,11)
+  if(!view.next){
+   const ring=grab?.gold?65:39
+   if(grab){
+    c.beginPath();c.arc(210,79,ring+4,-2.38,-.76)
+    c.strokeStyle=grab.gold?'#fff1aa':'#b4f5ff';c.lineWidth=2;c.stroke()
+   }
+   if(!(outer%8))westText('金星到位',68,115,'#fff2a3',12)
+   if(!(inner%8))westText('藍星到位',350,115,'#a9f5ff',12)
+  }
  }
  const index=p=>round(Math.atan2(p.x-210,79-p.y)*4/PI)
- const delta=n=>((n+20)%8)-4
+ const delta=n=>((n%8+12)%8)-4
+ const atTop=n=>n%8===0
+ function shown(now){
+  const q=view.still?1:smoothStep((now-changed)/160)
+  return [fromOuter+(outer-fromOuter)*q,fromInner+(inner-fromInner)*q]
+ }
  function move(n){
   if(!n)return
-  da=grab.gold?n:0;db=n;outer=(outer+da+8)%8;inner=(inner+db+8)%8
-  changed=performance.now();tone(outer?360:620,.09)
-  view.hint=outer?'莉亞｜金星還沒到頂端。再轉一下外圈。':'我扶住金環了。把藍星也轉到白線。'
+  changedTurn(outer+(grab.gold?n:0),inner+n)
+  tone(atTop(outer)?620:360,.09,.025)
+  view.hint=atTop(outer)&&atTop(inner)?'兩顆星都對齊了，可以放手。'
+     :atTop(outer)?'金星到位了。接著轉藍色內環。'
+     :'金星還沒到頂端。外環會帶著內環一起轉。'
+ }
+ function changedTurn(nextOuter,nextInner){
+  const now=performance.now()
+  ;[fromOuter,fromInner]=shown(now)
+  outer=nextOuter;inner=nextInner;changed=now
  }
  view.down=p=>{
   const r=Math.hypot(p.x-210,p.y-79)
   if(r<21||r>83){view.hint='把手指放在星星或圓環上轉。';return}
-  grab={gold:r>52,last:index(p),start:p}
+  grab={gold:r>52,last:index(p),start:p,outer,inner}
  }
  view.move=p=>{
   if(!grab||Math.hypot(p.x-210,p.y-79)<16)return
   if(Math.hypot(p.x-grab.start.x,p.y-grab.start.y)>6)grab.drag=true
   if(grab.drag){move(delta(index(p)-grab.last));grab.last=index(p)}
  }
- view.cancel=()=>grab=null
+ view.cancel=()=>{
+  if(!grab)return
+  changedTurn(grab.outer,grab.inner)
+  grab=null
+  view.hint='星環回到抓住前的位置。'
+ }
  view.up=p=>{
   if(!grab)return
+  if(p.x<0||p.x>420||p.y<0||p.y>159)return view.cancel()
   view.move(p)
   if(!grab.drag)move(delta(index(p)-(grab.gold?outer:inner)))
   grab=null
-  if(!outer&&!inner){
+  if(atTop(outer)&&atTop(inner)){
    view.done=performance.now()
    complete3(view,release,'阿榆｜兩顆星都到位了。我要抬起煞車囉。',4300)
   }
  }
  function release(){
-  spin5=time-2.95
+  spin5=time-(.33*2.95/.27)
   save.tower.aligned=true
   save.mem.push('配重的撞擊觸發了鐘樓的煞車。兩顆星歸位後，阿榆重新啟動了星辰儀。')
   reward('bezel','雙星銅環','外環帶著內環一起轉，內環也能自己調整。',1,'環形位移')
@@ -4756,15 +4799,36 @@ function towerStory(now,shot){
   return
  }
  towerBackground()
+ const arrival=shot.scene==='towerArrival'
+ const reviewing=arrival&&(shot.line===4||shot.line===5)
  const x=307,y=230
- const nod=name=>name===shot.name?3*Math.sin(PI*smoothStep(b/.55)):0
- person('mender',x-78,y-nod('阿榆'),1)
- person('ino',x+24,y+4-nod('伊諾'),-1)
- person('lia',x+73,y-nod('莉亞'),-1)
- person('me',x-21-20*(1-q),y+6-nod('我'),1,q<1?t*5:0,false,1,null,'SE',!!save.hold)
+ const lean=reviewing?smoothStep(b/.53):0
+ person('mender',x-78-11*(arrival&&shot.line===7?1-smoothStep(b/.68):0),y,1)
+ person('ino',x+24-6*lean,y+4,-1)
+ person('lia',x+73-14*lean,y,-1)
+ person('me',x-21-20*(1-q),y+6,1,q<1?t*5:0,false,1,null,'SE',!!save.hold)
  if(!save.hold)kitty(x+3-20*(1-q),y+12-6*Math.sin(q*PI),1,q<1?t*5:0,t>1.35,1,'SE')
+ if(shot.scene==='towerBird'){
+  const approach=smoothStep(t/1.52)
+  const xBird=428-153*approach
+  const yBird=144+69*approach-34*Math.sin(PI*approach)
+  bird5(xBird,yBird,36,t,approach===1)
+  if(approach===1)star(xBird-3,yBird+8,3,gold)
+ }
  const pan=shot.from+(shot.pan-shot.from)*smoothStep(b/.48)
- push3(x+pan,y-3,1.91,q)
+ const focus=reviewing?1.99:shot.name==='阿榆'?2.11:1.91
+ push3(x+pan,y-3,focus,q)
+ if(reviewing){
+  at(392,237-30*lean,()=>{
+   c.rotate(-.1);edge(-70,-22,140,44,'#f4ddb1')
+   streak(-46,8,-16,-6,'#407ca6',2);streak(-16,-6,13,-4,'#407ca6',2)
+   westText('月牙',-35,-10,'#704927',9)
+   if(shot.line===5){
+    shot.photo??=print3()
+    c.drawImage(shot.photo,-6,-18,70,31)
+   }else{oval(46,4,10,10,'#a8633d');star(46,4,6,gold)}
+  })
+ }
 }
 function bellChoice5(){
  let action=null,startY=0,pull=0
@@ -4796,18 +4860,37 @@ function bellChoice5(){
  }
 }
 function cage5(){
- const view=detailView3('半開的鳥籠',117,217,'點門上的金扣，或把扣子往右拉開。',now=>{
-  const t=now/1000,q=view.next?smoothStep((now-view.done)/1050):0
+ let held=null,pull=0
+ const view=detailView3('半開的鳥籠',117,217,'點金扣，或往右拉開籠門。',now=>{
+  const t=view.still?0:now/1000
+  const q=view.next?(view.still?1:pull+(1-pull)*smoothStep((now-view.done)/860)):pull
   c.drawImage(imgs.belfry,0,95,355,163,0,0,420,159)
   box(0,0,420,159,'#14112e99')
   c.drawImage(imgs.prop_clock_cage,116,0,152,159)
-  bird5(192+132*q,92-56*Math.sin(q*PI)-25*q,77,t)
+  bird5(192+(view.next?132*q:0),92-(view.next?56*Math.sin(q*PI)+25*q:0),77,t,!view.next)
   for(let i=0;i<4;i++)box(145+i*30+104*q,48,3,88,'#9a6c38')
   edge(228+104*q,83,36,12,gold);star(246+104*q,89,6,ivory)
+  if(held&&pull>=.44)halo(246+104*q,89,16,'#c6ffb1')
  })
  view.down=p=>{
   if(p.x<203||p.x>289||Math.abs(p.y-89)>37){view.hint='籠門右邊有一個發亮的小銅扣。';return}
-  view.done=performance.now()
+  held={x:p.x,y:p.y,drag:false}
+ }
+ view.move=p=>{
+  if(!held)return
+  held.drag=held.drag||Math.hypot(p.x-held.x,p.y-held.y)>6
+  pull=Math.max(0,Math.min(.72,(p.x-held.x)/103))
+  view.hint=pull>=.44?'金扣鬆開了。可以放手。':'把金扣往右拉。'
+ }
+ view.cancel=()=>{
+  held=null;pull=0
+  view.hint='籠門回到原位。點金扣，或往右拉開。'
+ }
+ view.up=p=>{
+  if(!held)return
+  view.move(p)
+  if(p.x>419||p.y<26||p.y>144||held.drag&&pull<.44)return view.cancel()
+  held=null;view.done=performance.now()
   complete3(view,()=>startField('bird'),'阿榆｜牠出來了！看地上的紅圈！',1290)
  }
 }
@@ -4823,13 +4906,18 @@ function fixBird5(f){
    star(139,94,9,ivory)
    gear19(piece?.x??323,piece?.y??94,.61,q*6)
    if(!piece)westText('鬆脫的齒輪',323,142)
+   if(piece&&Math.hypot(piece.x-139,piece.y-94)<=35)halo(139,94,20,'#c7ffb7')
   }
   if(q>.45)softPool(164,68,70,44,'#ffe182',.17)
  })
  abort=()=>{field=f;f.rest=4;f.attack=f.t+6;fieldButtons()}
  v.down=p=>{if(Math.hypot(p.x-323,p.y-94)<45)piece=p}
- v.move=p=>{if(piece)piece=p}
- v.cancel=()=>piece=null
+ v.move=p=>{
+  if(!piece)return
+  piece=p
+  v.hint=Math.hypot(p.x-139,p.y-94)<=35?'齒輪套準了，可以放手。':'對準翅膀下發亮的軸心。'
+ }
+ v.cancel=()=>{piece=null;v.hint='齒輪回到桌面，可以再試一次。'}
  v.up=p=>{
   piece=null
   if(Math.hypot(p.x-139,p.y-94)>35){v.hint='阿榆｜再靠近一點，讓中間的孔套住那顆亮點。';return}
@@ -5849,7 +5937,8 @@ function waterStart(){
 }
 function cageVisit(){
  const fate=save.deeds?.bird
- if(fate)return say([fate==='fixed'?'發條鳥落在你肩上，用黃銅喙理了理你的頭髮。':'阿榆把散落的零件排在桌上。「得替牠重做一對翅膀了。」'])
+ if(fate==='fixed')return say(['黃銅鳥從鐘面飛下來，在你肩頭收起翅膀。','阿榆｜兩邊都能展開了。你聽，左邊沒有再卡住。'],resume,'towerBird')
+ if(fate)return say(['阿榆把散落的零件排在桌上。「得替牠重做一對翅膀了。」'])
  say(['黃銅鳥拍了三下翅膀，左邊忽然卡住。牠歪著身子，拿喙去啄那顆小齒輪。','阿榆｜糟了，軸上的齒輪鬆了。你一開門，牠可能會朝你飛過來。','我｜那我等牠落地再碰牠。','阿榆｜先走出紅圈，讓鐘擺擋一下。等牠停下來，點牠的翅膀。'],cage5,'tower')
 }
 function guardStart(){
@@ -6137,7 +6226,7 @@ function endField(result){
   after=()=>{landingInteract('mailboat');toast('學院舊銅牌已收入背包　·　湖底錨鏈 07')}
  }
  if(f.hp<5)lines.push('你坐下來揉了揉膝蓋。Bes 靠過來，用額頭蹭了蹭你的手。')
- save.mem.push(lines[0]);persist();say(lines,after,k==='bird'?'tower':k==='guard'?'free7':null)
+ save.mem.push(lines[0]);persist();say(lines,after,k==='bird'?(result==='fixed'?'towerBird':'tower'):k==='guard'?'free7':null)
 }
 function moveField(a,x,y,speed){
  const dx=x-a.x,dy=y-a.y,len=Math.hypot(dx,dy),s=Math.min(1,speed/(len||1))
